@@ -123,7 +123,7 @@ function LecturerCoursesContent() {
             </p>
           </div>
         ) : (
-        <div className="overflow-x-auto border-t border-light-border dark:border-dark-border">
+        <div key="tab-groups" className="animate-tab-enter overflow-x-auto border-t border-light-border dark:border-dark-border">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -153,7 +153,15 @@ function LecturerCoursesContent() {
                     {g.issueSummary ?? "On track"}
                   </td>
                   <td className="pr-4 font-mono text-[12px] text-right tabular-nums">
-                    {g.progressPct}%
+                    <div className="inline-flex items-center gap-2.5 justify-end">
+                      <div className="w-16 h-1.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated overflow-hidden hidden sm:block">
+                        <div
+                          className="h-full rounded-full bg-baton-amber transition-all duration-500 ease-out"
+                          style={{ width: `${g.progressPct}%` }}
+                        />
+                      </div>
+                      <span>{g.progressPct}%</span>
+                    </div>
                   </td>
                   <td
                     className="text-right"
@@ -162,9 +170,10 @@ function LecturerCoursesContent() {
                     <button
                       type="button"
                       onClick={() => setSelectedGroup(g)}
-                      className="text-[13px] font-medium hover:underline"
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
                     >
-                      Inspect
+                      <span>Inspect</span>
+                      <span aria-hidden="true">›</span>
                     </button>
                   </td>
                 </tr>
@@ -181,7 +190,7 @@ function LecturerCoursesContent() {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto border-t border-light-border dark:border-dark-border">
+        <div key="tab-students" className="animate-tab-enter overflow-x-auto border-t border-light-border dark:border-dark-border">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">

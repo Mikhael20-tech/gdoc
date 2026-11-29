@@ -75,9 +75,15 @@ export default function StudentCoursesPage() {
                     Lecturer: {course.lecturerName}
                   </span>
                 </div>
-                <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Code: {course.joinCode}
-                </span>
+                <div className="flex flex-col sm:items-end gap-1">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Code: {course.joinCode}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-light-border dark:border-dark-border text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {courseAssignments.length} active{" "}
+                    {courseAssignments.length === 1 ? "assignment" : "assignments"}
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-col gap-3">

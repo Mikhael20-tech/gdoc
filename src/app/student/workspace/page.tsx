@@ -174,7 +174,10 @@ export default function GroupWorkspacePage() {
 
       {/* Tab Content */}
       {tab === "baton" && (
-        <div className="overflow-x-auto border-t border-light-border dark:border-dark-border">
+        <div
+          key="tab-baton"
+          className="animate-tab-enter overflow-x-auto border-t border-light-border dark:border-dark-border"
+        >
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -198,8 +201,19 @@ export default function GroupWorkspacePage() {
                   </td>
                   <td className="pr-4 text-[13px] font-medium">{st.title}</td>
                   <td className="pr-4 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {st.holderName}
-                    {st.pendingToName ? ` → ${st.pendingToName.split(" ")[0]}` : ""}
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-[10px] font-medium inline-flex items-center justify-center shrink-0">
+                        {st.holderName
+                          .split(" ")
+                          .slice(0, 2)
+                          .map((n) => n[0])
+                          .join("")}
+                      </span>
+                      <span>
+                        {st.holderName}
+                        {st.pendingToName ? ` → ${st.pendingToName.split(" ")[0]}` : ""}
+                      </span>
+                    </span>
                   </td>
                   <td className="pr-4">
                     <StatusDot status={st.status} lang={state.lang} />
@@ -230,6 +244,13 @@ export default function GroupWorkspacePage() {
                           Remind
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSubtaskId(st.id)}
+                        className="text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                      >
+                        Detail ›
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -240,7 +261,7 @@ export default function GroupWorkspacePage() {
       )}
 
       {tab === "contribution" && (
-        <div className="flex flex-col gap-4">
+        <div key="tab-contribution" className="animate-tab-enter flex flex-col gap-4">
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Contribution share is calculated from completed sub-tasks, verified
             handovers, and evidence commits.
@@ -266,7 +287,7 @@ export default function GroupWorkspacePage() {
                 <div className="flex-1 max-w-md flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-full transition-all duration-500 ease-out ${
                         m.id === currentUser.id
                           ? "bg-baton-amber"
                           : "bg-light-on-surface-variant dark:bg-dark-on-surface-variant"
@@ -290,7 +311,10 @@ export default function GroupWorkspacePage() {
       )}
 
       {tab === "activity" && (
-        <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
+        <div
+          key="tab-activity"
+          className="animate-tab-enter border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border"
+        >
           {groupActivities.map((act) => (
             <div key={act.id} className="py-3 flex items-center justify-between gap-4">
               <p className="text-[13px]">

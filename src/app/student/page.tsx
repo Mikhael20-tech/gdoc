@@ -17,10 +17,21 @@ export default function StudentDashboardPage() {
   const heldCount = orionSubtasks.filter(
     (s) => s.holderId === currentUser.id && s.status === "holding"
   ).length;
+  const incomingForMe = state.handovers.filter(
+    (h) => h.status === "pending" && h.toId === currentUser.id
+  );
   const pendingHandover = orionSubtasks.find(
     (s) => s.status === "handover_pending"
   );
   const overdueCount = orionSubtasks.filter((s) => s.status === "overdue").length;
+  const orionDonePct =
+    orionSubtasks.length > 0
+      ? Math.round(
+          (orionSubtasks.filter((s) => s.status === "done").length /
+            orionSubtasks.length) *
+            100
+        )
+      : 0;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -64,14 +75,38 @@ export default function StudentDashboardPage() {
         </button>
       </section>
 
-      {/* One-line summary */}
-      <p className="text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        You hold {heldCount} {heldCount === 1 ? "baton" : "batons"} ·{" "}
-        {pendingHandover
-          ? `1 handover waiting for ${pendingHandover.pendingToName?.split(" ")[0]}`
-          : "0 pending handovers"}{" "}
-        · {overdueCount} overdue {overdueCount === 1 ? "task" : "tasks"} in your groups.
-      </p>
+      {/* Next Action Banner (User-friendly guided CTA) */}
+      {incomingForMe.length > 0 ? (
+        <section className="animate-fade-up glass rounded-2xl border border-baton-amber/40 bg-baton-amber/[0.06] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <span className="w-2.5 h-2.5 rounded-full bg-baton-amber animate-baton-pulse shrink-0 mt-1.5 sm:mt-0" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[13px] font-semibold">
+                {state.lang === "ID"
+                  ? `${incomingForMe.length} serah terima menunggu persetujuanmu`
+                  : `${incomingForMe.length} incoming handover waiting for your review`}
+              </span>
+              <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {incomingForMe[0].fromName} → &ldquo;{incomingForMe[0].subtaskTitle}&rdquo;
+              </span>
+            </div>
+          </div>
+          <Link
+            href="/student/handovers"
+            className="min-h-[34px] px-4 inline-flex items-center justify-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90 shrink-0"
+          >
+            {state.lang === "ID" ? "Tinjau & Terima →" : "Review & Accept →"}
+          </Link>
+        </section>
+      ) : (
+        <p className="text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          You hold {heldCount} {heldCount === 1 ? "baton" : "batons"} ·{" "}
+          {pendingHandover
+            ? `1 handover waiting for ${pendingHandover.pendingToName?.split(" ")[0]}`
+            : "0 pending handovers"}{" "}
+          · {overdueCount} overdue {overdueCount === 1 ? "task" : "tasks"} in your groups.
+        </p>
+      )}
 
       {/* Two-column layout */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-8 items-start">
@@ -160,19 +195,23 @@ export default function StudentDashboardPage() {
                           {g.assignmentTitle}
                         </td>
                         <td className="pr-4 font-mono text-[12px] text-right tabular-nums">
-                          {Math.round(
-                            (orionSubtasks.filter((s) => s.status === "done").length /
-                              orionSubtasks.length) *
-                              100
-                          )}
-                          %
+                          <div className="inline-flex items-center gap-2.5 justify-end">
+                            <div className="w-16 h-1.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated overflow-hidden hidden sm:block">
+                              <div
+                                className="h-full rounded-full bg-baton-amber transition-all duration-500 ease-out"
+                                style={{ width: `${orionDonePct}%` }}
+                              />
+                            </div>
+                            <span>{orionDonePct}%</span>
+                          </div>
                         </td>
                         <td className="text-right">
                           <Link
                             href="/student/workspace"
-                            className="text-[13px] font-medium hover:underline"
+                            className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
                           >
-                            Open
+                            <span>Open</span>
+                            <span aria-hidden="true">›</span>
                           </Link>
                         </td>
                       </tr>
@@ -187,20 +226,36 @@ export default function StudentDashboardPage() {
         <aside className="flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold">Activity</h2>
           <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
-            {state.activities.slice(0, 6).map((act) => (
-              <div key={act.id} className="py-3 flex flex-col gap-0.5">
-                <p className="text-[13px]">
-                  <span className="font-medium">{act.actorName}</span>{" "}
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {act.action}
-                  </span>{" "}
-                  <span>{act.target}</span>
-                </p>
-                <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-                  {act.groupName} · {act.timestamp}
-                </span>
-              </div>
-            ))}
+            {state.activities.slice(0, 6).map((act) => {
+              const dotColor =
+                act.type === "overdue" || act.type === "report"
+                  ? "bg-status-overdue"
+                  : act.type === "accept"
+                  ? "bg-status-done"
+                  : act.type === "return"
+                  ? "bg-status-returned"
+                  : "bg-baton-amber";
+              return (
+                <div key={act.id} className="py-3 flex items-start gap-2.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${dotColor}`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <p className="text-[13px]">
+                      <span className="font-medium">{act.actorName}</span>{" "}
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {act.action}
+                      </span>{" "}
+                      <span>{act.target}</span>
+                    </p>
+                    <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                      {act.groupName} · {act.timestamp}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </aside>
       </div>

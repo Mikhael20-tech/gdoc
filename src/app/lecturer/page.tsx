@@ -127,12 +127,21 @@ export default function LecturerDashboardPage() {
                   <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {g.courseCode}
                   </td>
-                  <td
-                    className={`pr-4 text-[13px] ${
-                      g.health === "overdue" ? "text-status-overdue" : ""
-                    }`}
-                  >
-                    {g.issueSummary}
+                  <td className="pr-4 text-[13px]">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[12px] ${
+                        g.health === "overdue"
+                          ? "bg-status-overdue/12 text-status-overdue border-status-overdue/30"
+                          : "bg-baton-amber/12 text-baton-amber-light dark:text-baton-amber border-baton-amber/30"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          g.health === "overdue" ? "bg-status-overdue" : "bg-baton-amber"
+                        }`}
+                      />
+                      <span>{g.issueSummary}</span>
+                    </span>
                   </td>
                   <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                     {g.issueSince}
