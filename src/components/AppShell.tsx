@@ -28,8 +28,10 @@ export function AppShell({
     toggleTheme,
     toggleLang,
     switchUser,
+    showToast,
     markNotificationRead,
     markAllNotificationsRead,
+    resetDemoData,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -42,7 +44,29 @@ export function AppShell({
   const [sidebarWidth, setSidebarWidth] = useState(248);
   const [isResizing, setIsResizing] = useState(false);
 
-  const unreadNotifs = state.notifications.filter((n) => !n.read).length;
+  // Route guard (B1)
+  useEffect(() => {
+    if (currentUser.role === "student" && pathname.startsWith("/lecturer")) {
+      showToast(
+        state.lang === "ID"
+          ? "Halaman ini khusus dosen"
+          : "This page is restricted to lecturers"
+      );
+      router.replace("/student");
+    } else if (currentUser.role === "lecturer" && pathname.startsWith("/student")) {
+      showToast(
+        state.lang === "ID"
+          ? "Dialihkan ke dashboard dosen"
+          : "Redirected to lecturer dashboard"
+      );
+      router.replace("/lecturer");
+    }
+  }, [currentUser.role, pathname, router, showToast, state.lang]);
+
+  const userNotifications = state.notifications.filter(
+    (n) => !n.userId || n.userId === currentUser.id
+  );
+  const unreadNotifs = userNotifications.filter((n) => !n.read).length;
   const pendingHandoversCount = state.handovers.filter(
     (h) => h.status === "pending" && currentUser.role === "student" && h.toId === currentUser.id
   ).length;
@@ -163,7 +187,7 @@ export function AppShell({
       ),
     },
     {
-      href: "/lecturer/assignments/new",
+      href: "/lecturer/assignments",
       labelEn: "Assignments",
       labelId: "Tugas kelompok",
       icon: (
@@ -187,16 +211,26 @@ export function AppShell({
 
   const navItems = isLecturer ? lecturerNav : studentNav;
 
-  const quickLinks = [
-    { label: "Student Dashboard (Raka)", href: "/student", role: "u-raka" },
-    { label: "Group Workspace — Team Orion", href: "/student/workspace", role: "u-raka" },
-    { label: "Incoming Handovers (Nadia)", href: "/student/handovers", role: "u-nadia" },
-    { label: "Lecturer Dashboard (Dr. Sari)", href: "/lecturer", role: "u-sari" },
-    { label: "Lecturer Course Page — IF2240", href: "/lecturer/courses", role: "u-sari" },
-    { label: "New Group Assignment Wizard", href: "/lecturer/assignments/new", role: "u-sari" },
-    { label: "Reports Inbox", href: "/lecturer/reports", role: "u-sari" },
-    { label: "Settings & Preferences", href: "/settings" },
-  ].filter((item) =>
+  const studentQuickLinks = [
+    { label: state.lang === "ID" ? "Beranda Mahasiswa" : "Student Dashboard", href: "/student" },
+    { label: state.lang === "ID" ? "Mata Kuliah Saya" : "My Courses", href: "/student/courses" },
+    { label: state.lang === "ID" ? "Ruang Kelompok — Team Orion" : "Group Workspace — Team Orion", href: "/student/workspace" },
+    { label: state.lang === "ID" ? "Serah Terima Masuk" : "Incoming Handovers", href: "/student/handovers" },
+    { label: state.lang === "ID" ? "Skripsi (Fase 2)" : "Thesis (Phase 2)", href: "/thesis" },
+    { label: state.lang === "ID" ? "Pengaturan & Preferensi" : "Settings & Preferences", href: "/settings" },
+  ];
+
+  const lecturerQuickLinks = [
+    { label: state.lang === "ID" ? "Beranda Dosen" : "Lecturer Dashboard", href: "/lecturer" },
+    { label: state.lang === "ID" ? "Daftar Tugas & Kelompok" : "Assignments & 11 Groups", href: "/lecturer/assignments" },
+    { label: state.lang === "ID" ? "Buat Tugas Kelompok Baru" : "New Group Assignment Wizard", href: "/lecturer/assignments/new" },
+    { label: state.lang === "ID" ? "Detail Kelompok — Team Orion" : "Group Detail — Team Orion", href: "/lecturer/groups/g-orion" },
+    { label: state.lang === "ID" ? "Mata Kuliah — IF2240" : "Course Page — IF2240", href: "/lecturer/courses" },
+    { label: state.lang === "ID" ? "Kotak Laporan" : "Reports Inbox", href: "/lecturer/reports" },
+    { label: state.lang === "ID" ? "Pengaturan & Preferensi" : "Settings & Preferences", href: "/settings" },
+  ];
+
+  const quickLinks = (isLecturer ? lecturerQuickLinks : studentQuickLinks).filter((item) =>
     item.label.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -263,9 +297,17 @@ export function AppShell({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {state.lang === "ID" ? "Data demo" : "Demo data"}
-          </span>
+          <div className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span>{state.lang === "ID" ? "Data demo" : "Demo data"}</span>
+            <span className="text-light-border dark:text-dark-border">·</span>
+            <button
+              type="button"
+              onClick={resetDemoData}
+              className="hover:text-light-on-surface dark:hover:text-dark-on-surface font-medium"
+            >
+              {state.lang === "ID" ? "Reset demo" : "Reset demo"}
+            </button>
+          </div>
 
           <button
             type="button"
@@ -357,7 +399,7 @@ export function AppShell({
                   </div>
                   {[
                     { id: "u-raka", label: "Raka Pratama (Student)", to: "/student" },
-                    { id: "u-nadia", label: "Nadia Kusuma (Student)", to: "/student/handovers" },
+                    { id: "u-nadia", label: "Nadia Putri (Student)", to: "/student/handovers" },
                     { id: "u-sari", label: "Dr. Sari Wulandari (Lecturer)", to: "/lecturer" },
                   ].map((p) => (
                     <button
@@ -406,7 +448,7 @@ export function AppShell({
             onClick={() => setMobileMenuOpen(false)}
           />
         )}
-        {/* Sidebar (Resizable & Collapsible) */}
+        {/* Sidebar (Resizable, Collapsible & Sticky) */}
         <aside
           aria-label="Primary navigation"
           style={{
@@ -415,7 +457,7 @@ export function AppShell({
           className={`${
             mobileMenuOpen
               ? "animate-drawer-left fixed inset-y-[52px] left-0 z-40 flex glass-elevated"
-              : "hidden lg:flex glass"
+              : "hidden lg:flex lg:sticky lg:top-[52px] lg:h-[calc(100vh-52px)] lg:overflow-y-auto glass"
           } ${
             isResizing ? "" : "transition-[width] duration-200 ease-out"
           } relative flex-col justify-between shrink-0 border-r py-4 px-2.5`}
@@ -553,7 +595,7 @@ export function AppShell({
                   </div>
                   {[
                     { id: "u-raka", label: "Raka Pratama", role: "Student", to: "/student" },
-                    { id: "u-nadia", label: "Nadia Kusuma", role: "Student", to: "/student/handovers" },
+                    { id: "u-nadia", label: "Nadia Putri", role: "Student", to: "/student/handovers" },
                     { id: "u-sari", label: "Dr. Sari Wulandari", role: "Lecturer", to: "/lecturer" },
                   ].map((p) => (
                     <button
@@ -664,7 +706,12 @@ export function AppShell({
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-light-border dark:divide-dark-border">
-              {state.notifications.map((n) => (
+              {userNotifications.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {state.lang === "ID" ? "Belum ada notifikasi." : "No notifications yet."}
+                </div>
+              ) : (
+                userNotifications.map((n) => (
                 <div
                   key={n.id}
                   className="p-4 flex flex-col gap-1 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
@@ -692,11 +739,12 @@ export function AppShell({
                       }}
                       className="text-[12px] text-baton-amber-light dark:text-baton-amber hover:underline mt-1"
                     >
-                      Open →
+                      {state.lang === "ID" ? "Buka →" : "Open →"}
                     </Link>
                   )}
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -739,7 +787,6 @@ export function AppShell({
                     key={item.label}
                     type="button"
                     onClick={() => {
-                      if (item.role) switchUser(item.role);
                       setSearchOpen(false);
                       setSearchQuery("");
                       router.push(item.href);

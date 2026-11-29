@@ -7,6 +7,7 @@ import { useApp } from "@/lib/store";
 
 export default function StudentCoursesPage() {
   const { state, currentUser, joinCourse } = useApp();
+  const isId = state.lang === "ID";
   const [joinOpen, setJoinOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -36,20 +37,24 @@ export default function StudentCoursesPage() {
   };
 
   return (
-    <AppShell breadcrumb="My courses">
+    <AppShell breadcrumb={isId ? "Mata kuliah" : "My courses"}>
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-light-border dark:border-dark-border">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[24px] font-semibold tracking-tight">My courses</h1>
+          <h1 className="text-[24px] font-semibold tracking-tight">
+            {isId ? "Mata kuliah saya" : "My courses"}
+          </h1>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Enrolled courses and active group assignments
+            {isId
+              ? "Mata kuliah yang diikuti dan tugas kelompok aktif"
+              : "Enrolled courses and active group assignments"}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setJoinOpen(true)}
-          className="min-h-[36px] px-4 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated self-start sm:self-auto"
+          className="min-h-[36px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated self-start sm:self-auto"
         >
-          Join a course
+          {isId ? "Gabung mata kuliah" : "Join a course"}
         </button>
       </section>
 
@@ -103,9 +108,9 @@ export default function StudentCoursesPage() {
                     </div>
                     <Link
                       href="/student/workspace"
-                      className="min-h-[32px] px-3 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated shrink-0 self-start sm:self-center"
+                      className="min-h-[32px] px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated shrink-0 self-start sm:self-center"
                     >
-                      Open group workspace →
+                      {isId ? "Buka ruang kelompok →" : "Open group workspace →"}
                     </Link>
                   </div>
                 ))}

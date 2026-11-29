@@ -12,16 +12,27 @@ export default function StudentDashboardPage() {
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [joinError, setJoinError] = useState("");
+  const isId = state.lang === "ID";
 
   const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
+  const myHeldSubtask = orionSubtasks.find(
+    (s) =>
+      s.holderId === currentUser.id &&
+      (s.status === "holding" || s.status === "returned" || s.status === "overdue")
+  );
   const heldCount = orionSubtasks.filter(
-    (s) => s.holderId === currentUser.id && s.status === "holding"
+    (s) =>
+      s.holderId === currentUser.id &&
+      (s.status === "holding" || s.status === "returned")
   ).length;
   const incomingForMe = state.handovers.filter(
     (h) => h.status === "pending" && h.toId === currentUser.id
   );
-  const pendingHandover = orionSubtasks.find(
-    (s) => s.status === "handover_pending"
+  const myPendingSent = orionSubtasks.find(
+    (s) => s.holderId === currentUser.id && s.status === "handover_pending"
+  );
+  const myNextWaiting = orionSubtasks.find(
+    (s) => s.holderId === currentUser.id && s.status === "waiting"
   );
   const overdueCount = orionSubtasks.filter((s) => s.status === "overdue").length;
   const orionDonePct =
@@ -32,6 +43,11 @@ export default function StudentDashboardPage() {
             100
         )
       : 0;
+
+  // C6: Student activity feed only shows events from their own group
+  const myGroupActivities = state.activities.filter(
+    (a) => a.groupId === "g-orion" || a.type === "course"
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -45,7 +61,7 @@ export default function StudentDashboardPage() {
     e.preventDefault();
     const res = joinCourse(joinCode);
     if (!res.ok) {
-      setJoinError(res.error ?? "Invalid code");
+      setJoinError(res.error ?? (isId ? "Kode tidak valid" : "Invalid code"));
       return;
     }
     setJoinError("");
@@ -54,24 +70,24 @@ export default function StudentDashboardPage() {
   };
 
   return (
-    <AppShell breadcrumb={state.lang === "ID" ? "Beranda" : "Dashboard"}>
+    <AppShell breadcrumb={isId ? "Beranda" : "Dashboard"}>
       {/* Header */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-light-border dark:border-dark-border">
         <div className="flex flex-col gap-1">
           <h1 className="text-[24px] font-semibold tracking-tight">
-            {state.lang === "ID" ? "Beranda" : "Dashboard"}
+            {isId ? "Beranda" : "Dashboard"}
           </h1>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {state.lang === "ID" ? "Kamis, 5 Des 2026" : "Thursday, 5 Dec 2026"}
+            {isId ? "Kamis, 5 Des 2026" : "Thursday, 5 Dec 2026"}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setJoinOpen(true)}
-          className="min-h-[36px] px-4 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated self-start sm:self-auto"
+          className="min-h-[36px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated self-start sm:self-auto"
         >
-          {state.lang === "ID" ? "Gabung mata kuliah" : "Join a course"}
+          {isId ? "Gabung mata kuliah" : "Join a course"}
         </button>
       </section>
 
@@ -80,7 +96,7 @@ export default function StudentDashboardPage() {
         <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {state.lang === "ID" ? "Estafet dipegang" : "Batons held"}
+              {isId ? "Estafet dipegang" : "Batons held"}
             </span>
             <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -97,7 +113,7 @@ export default function StudentDashboardPage() {
         <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {state.lang === "ID" ? "Menunggu tinjauan" : "Pending review"}
+              {isId ? "Menunggu diterima" : "Pending review"}
             </span>
             <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-baton-amber-light dark:text-baton-amber">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -106,14 +122,14 @@ export default function StudentDashboardPage() {
             </span>
           </div>
           <span className="text-[30px] font-bold tracking-tight tabular-nums leading-none">
-            {incomingForMe.length > 0 ? incomingForMe.length : pendingHandover ? 1 : 0}
+            {incomingForMe.length > 0 ? incomingForMe.length : myPendingSent ? 1 : 0}
           </span>
         </div>
 
         <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {state.lang === "ID" ? "Tugas terlambat" : "Overdue tasks"}
+              {isId ? "Tugas terlambat" : "Overdue tasks"}
             </span>
             <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-status-overdue">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -130,7 +146,7 @@ export default function StudentDashboardPage() {
         <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {state.lang === "ID" ? "Progres Team Orion" : "Group progress"}
+              {isId ? "Progres kelompok" : "Group progress"}
             </span>
             <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-status-done">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -144,19 +160,19 @@ export default function StudentDashboardPage() {
         </div>
       </section>
 
-      {/* Next Action Banner (User-friendly guided CTA) */}
+      {/* Next Action Banner when incoming handover exists */}
       {incomingForMe.length > 0 && (
         <section className="animate-fade-up bento-card rounded-3xl border border-baton-amber/40 bg-baton-amber/[0.06] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
             <span className="w-2.5 h-2.5 rounded-full bg-baton-amber animate-baton-pulse shrink-0 mt-1.5 sm:mt-0" />
             <div className="flex flex-col gap-0.5">
               <span className="text-[14px] font-semibold">
-                {state.lang === "ID"
-                  ? `${incomingForMe.length} serah terima menunggu persetujuanmu`
-                  : `${incomingForMe.length} incoming handover waiting for your review`}
+                {isId
+                  ? `${incomingForMe[0].fromName} mengirim "${incomingForMe[0].subtaskTitle}" ke kamu`
+                  : `${incomingForMe[0].fromName} sent "${incomingForMe[0].subtaskTitle}" to you`}
               </span>
               <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {incomingForMe[0].fromName} → &ldquo;{incomingForMe[0].subtaskTitle}&rdquo;
+                {incomingForMe[0].note}
               </span>
             </div>
           </div>
@@ -164,7 +180,7 @@ export default function StudentDashboardPage() {
             href="/student/handovers"
             className="min-h-[36px] px-4 inline-flex items-center justify-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90 shrink-0"
           >
-            {state.lang === "ID" ? "Tinjau & Terima →" : "Review & Accept →"}
+            {isId ? "Tinjau & Terima →" : "Review & Accept →"}
           </Link>
         </section>
       )}
@@ -172,54 +188,117 @@ export default function StudentDashboardPage() {
       {/* Bento Two-column layout */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
         <div className="flex flex-col gap-6 min-w-0">
-          {/* Your baton */}
+          {/* Your baton (E2: dynamic per user state) */}
           <section className="bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-5">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold">
-                {state.lang === "ID" ? "Estafet Anda" : "Your baton"}
+                {isId ? "Estafet Anda" : "Your baton"}
               </h2>
               <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {orionSubtasks.filter((s) => s.status === "done").length}/{orionSubtasks.length} steps
+                {orionSubtasks.filter((s) => s.status === "done").length}/{orionSubtasks.length}{" "}
+                {isId ? "selesai" : "done"}
               </span>
             </div>
 
             <div className="flex flex-col gap-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-[14px] font-medium">
-                    {pendingHandover
-                      ? `${pendingHandover.title} — Team Orion · Database Systems`
-                      : "Final Project: Campus Library System — Team Orion"}
-                  </span>
-                  {pendingHandover ? (
-                    <StatusDot
-                      status="handover_pending"
-                      customLabel={`Handover pending — waiting for ${pendingHandover.pendingToName?.split(" ")[0]} (${pendingHandover.updatedAt})`}
-                    />
+                <div className="flex flex-col gap-2">
+                  {myHeldSubtask ? (
+                    <>
+                      <span className="text-[14px] font-medium">
+                        {isId
+                          ? `Kamu memegang: ${myHeldSubtask.title} · tenggat ${myHeldSubtask.dueDate}`
+                          : `You hold: ${myHeldSubtask.title} · due ${myHeldSubtask.dueDate}`}
+                      </span>
+                      <StatusDot status={myHeldSubtask.status} lang={state.lang} />
+                    </>
+                  ) : incomingForMe.length > 0 ? (
+                    <>
+                      <span className="text-[14px] font-medium">
+                        {isId
+                          ? `${incomingForMe[0].fromName} mengirim ${incomingForMe[0].subtaskTitle} ke kamu`
+                          : `${incomingForMe[0].fromName} sent ${incomingForMe[0].subtaskTitle} to you`}
+                      </span>
+                      <StatusDot
+                        status="handover_pending"
+                        lang={state.lang}
+                        customLabel={
+                          isId
+                            ? `Menunggu tinjauanmu (${incomingForMe[0].sentAt})`
+                            : `Waiting for your review (${incomingForMe[0].sentAt})`
+                        }
+                      />
+                    </>
+                  ) : myPendingSent ? (
+                    <>
+                      <span className="text-[14px] font-medium">
+                        {isId
+                          ? `Menunggu ${myPendingSent.pendingToName?.split(" ")[0]} menerima ${myPendingSent.title}`
+                          : `Waiting for ${myPendingSent.pendingToName?.split(" ")[0]} to accept ${myPendingSent.title}`}
+                      </span>
+                      <StatusDot
+                        status="handover_pending"
+                        lang={state.lang}
+                        customLabel={
+                          isId
+                            ? `Menunggu ${myPendingSent.pendingToName?.split(" ")[0]} (${myPendingSent.updatedAt})`
+                            : `Waiting for ${myPendingSent.pendingToName?.split(" ")[0]} (${myPendingSent.updatedAt})`
+                        }
+                      />
+                    </>
                   ) : (
-                    <StatusDot status="holding" lang={state.lang} />
+                    <>
+                      <span className="text-[14px] font-medium">
+                        {myNextWaiting
+                          ? isId
+                            ? `Belum giliran kamu. Berikutnya: ${myNextWaiting.title} (tenggat ${myNextWaiting.dueDate}).`
+                            : `Not your turn yet. Next up: ${myNextWaiting.title} (due ${myNextWaiting.dueDate}).`
+                          : isId
+                          ? "Semua tugasmu di Team Orion sudah selesai."
+                          : "All your tasks in Team Orion are complete."}
+                      </span>
+                      <StatusDot status="waiting" lang={state.lang} />
+                    </>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <Link
-                    href="/student/workspace"
-                    className="min-h-[32px] px-3 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-                  >
-                    Open workspace
-                  </Link>
-                  {pendingHandover?.pendingToName && (
+                  {incomingForMe.length > 0 ? (
+                    <Link
+                      href="/student/handovers"
+                      className="min-h-[34px] px-3.5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
+                    >
+                      {isId ? "Tinjau" : "Review"}
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/student/workspace"
+                      className="min-h-[34px] px-3.5 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                    >
+                      {myHeldSubtask
+                        ? isId
+                          ? "Buka tugas"
+                          : "Open task"
+                        : isId
+                        ? "Buka ruang kelompok"
+                        : "Open workspace"}
+                    </Link>
+                  )}
+                  {myPendingSent?.pendingToName && (
                     <button
                       type="button"
                       onClick={() =>
                         remindMember(
-                          pendingHandover.pendingToName!,
-                          pendingHandover.title
+                          myPendingSent.pendingToName!,
+                          myPendingSent.title,
+                          myPendingSent.pendingToId
                         )
                       }
-                      className="min-h-[32px] px-3 inline-flex items-center rounded-lg text-[13px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                      className="min-h-[34px] px-3 inline-flex items-center rounded-xl text-[13px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                     >
-                      Remind {pendingHandover.pendingToName.split(" ")[0]}
+                      {isId
+                        ? `Ingatkan ${myPendingSent.pendingToName.split(" ")[0]}`
+                        : `Remind ${myPendingSent.pendingToName.split(" ")[0]}`}
                     </button>
                   )}
                 </div>
@@ -232,17 +311,17 @@ export default function StudentDashboardPage() {
           {/* Groups Table */}
           <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
             <h2 className="text-[15px] font-semibold">
-              {state.lang === "ID" ? "Kelompok" : "Groups"}
+              {isId ? "Kelompok" : "Groups"}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="font-normal pr-4">Group</th>
-                    <th className="font-normal pr-4">Course</th>
-                    <th className="font-normal pr-4">Assignment</th>
-                    <th className="font-normal pr-4 text-right">Progress</th>
-                    <th className="font-normal text-right">Action</th>
+                    <th className="font-normal pr-4">{isId ? "Kelompok" : "Group"}</th>
+                    <th className="font-normal pr-4">{isId ? "Mata kuliah" : "Course"}</th>
+                    <th className="font-normal pr-4">{isId ? "Tugas" : "Assignment"}</th>
+                    <th className="font-normal pr-4 text-right">{isId ? "Progres" : "Progress"}</th>
+                    <th className="font-normal text-right">{isId ? "Aksi" : "Action"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,7 +355,7 @@ export default function StudentDashboardPage() {
                             href="/student/workspace"
                             className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
                           >
-                            <span>Open</span>
+                            <span>{isId ? "Buka" : "Open"}</span>
                             <span aria-hidden="true">›</span>
                           </Link>
                         </td>
@@ -288,11 +367,13 @@ export default function StudentDashboardPage() {
           </section>
         </div>
 
-        {/* Activity Column */}
+        {/* Activity Column (C6: own group only) */}
         <aside className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
-          <h2 className="text-[15px] font-semibold">Activity</h2>
+          <h2 className="text-[15px] font-semibold">
+            {isId ? "Aktivitas" : "Activity"}
+          </h2>
           <div className="divide-y divide-light-border dark:divide-dark-border">
-            {state.activities.slice(0, 6).map((act) => {
+            {myGroupActivities.slice(0, 6).map((act) => {
               const dotColor =
                 act.type === "overdue" || act.type === "report"
                   ? "bg-status-overdue"
@@ -337,9 +418,12 @@ export default function StudentDashboardPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[16px] font-semibold">Join a course</h2>
+              <h2 className="text-[16px] font-semibold">
+                {isId ? "Gabung mata kuliah" : "Join a course"}
+              </h2>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setJoinOpen(false)}
                 className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
               >
@@ -347,17 +431,17 @@ export default function StudentDashboardPage() {
               </button>
             </div>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Enter the 6-character code from your lecturer (try{" "}
+              {isId ? "Masukkan kode 6 karakter dari dosen (coba " : "Enter the 6-character code from your lecturer (try "}
               <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
                 DB24X7
               </span>{" "}
-              or{" "}
+              {isId ? "atau " : "or "}
               <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
                 SE26K9
               </span>
               ).
             </p>
-            <form onSubmit={handleJoin} className="flex flex-col gap-3">
+            <form onSubmit={handleJoin} noValidate className="flex flex-col gap-3">
               <input
                 autoFocus
                 value={joinCode}
@@ -381,13 +465,13 @@ export default function StudentDashboardPage() {
                   onClick={() => setJoinOpen(false)}
                   className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
                 >
-                  Cancel
+                  {isId ? "Batal" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
                 >
-                  Join course
+                  {isId ? "Gabung" : "Join course"}
                 </button>
               </div>
             </form>
@@ -397,4 +481,3 @@ export default function StudentDashboardPage() {
     </AppShell>
   );
 }
-

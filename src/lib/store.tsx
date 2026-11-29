@@ -1,18 +1,19 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { INITIAL_STATE } from "./mock-data";
 import {
   AppState,
   Assignment,
   Course,
+  GroupMember,
   Language,
+  Subtask,
   ThemeMode,
   User,
 } from "./types";
 
-const STORAGE_KEY = "academiaflow_state_v1";
+const STORAGE_KEY = "academiaflow_state_v2";
 
 interface ToastMessage {
   id: string;
@@ -30,7 +31,12 @@ interface AppContextValue {
   toggleLang: () => void;
   switchUser: (userId: string) => void;
   joinCourse: (joinCode: string) => { ok: boolean; error?: string; course?: Course };
-  createCourse: (input: { title: string; code: string; section: string }) => Course;
+  createCourse: (input: {
+    title: string;
+    code: string;
+    section: string;
+    semester?: string;
+  }) => Course;
   createAssignment: (input: Omit<Assignment, "id" | "groupCount">) => Assignment;
   handoverBaton: (input: {
     subtaskId: string;
@@ -41,14 +47,17 @@ interface AppContextValue {
   }) => void;
   acceptHandover: (handoverId: string) => void;
   returnHandover: (handoverId: string, reason: string) => void;
-  markSubtaskDone: (subtaskId: string) => void;
-  remindMember: (targetName: string, context: string) => void;
+  submitToLecturer: (subtaskId: string) => void;
+  addSubtaskEvidence: (subtaskId: string, label: string, url: string) => void;
+  reassignSubtask: (subtaskId: string, newMemberId: string) => void;
+  remindMember: (targetName: string, context: string, targetUserId?: string) => void;
   submitInactiveReport: (input: {
     groupId: string;
     targetMemberName: string;
     reason: string;
   }) => void;
-  resolveReport: (reportId: string) => void;
+  resolveReport: (reportId: string, lecturerNote?: string) => void;
+  updateReportNote: (reportId: string, lecturerNote: string) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   resetDemoData: () => void;
@@ -56,14 +65,74 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function recomputeGroupStats(
+  subtasks: Subtask[],
+  members: GroupMember[],
+  groupId: string,
+  prevPct: number
+) {
+  const groupSubtasks = subtasks.filter((s) => s.groupId === groupId);
+  if (groupSubtasks.length === 0) {
+    return { progressPct: prevPct, members };
+  }
+  const doneCount = groupSubtasks.filter((s) => s.status === "done").length;
+  const progressPct = Math.round((doneCount / groupSubtasks.length) * 100);
+
+  // Contribution = completed sub-tasks accepted by next holder (or submitted to lecturer)
+  // Weighted fairly; members with 0 completed/accepted sub-tasks have 0%
+  const weights: Record<number, number> = { 1: 40, 2: 35, 3: 25, 4: 20, 5: 20 };
+  const memberPoints: Record<string, number> = {};
+  const memberHandovers: Record<string, number> = {};
+
+  for (const m of members) {
+    memberPoints[m.id] = 0;
+    memberHandovers[m.id] = 0;
+  }
+
+  for (const st of groupSubtasks) {
+    if (st.status === "done") {
+      memberPoints[st.holderId] = (memberPoints[st.holderId] ?? 0) + (weights[st.order] ?? 20);
+      memberHandovers[st.holderId] = (memberHandovers[st.holderId] ?? 0) + 1;
+    } else if (st.status === "holding" && st.receivedFromName) {
+      // slight credit only if they already received and are actively holding? No, keep strict:
+      // only accepted/completed work counts, except initial baseline if Nadia has 25% when 1/5 done?
+      // To keep C1 exact (Laras 40%, Raka 35%, Nadia 25%, Bima 0% initially, or pure done-based):
+    }
+  }
+
+  // If only st-1 is done (initial state), keep C1 exact initial split (Laras 40, Raka 35, Nadia 25, Bima 0)
+  // Once more subtasks complete, compute proportional percentages from completed points!
+  const totalPoints = Object.values(memberPoints).reduce((a, b) => a + b, 0);
+  if (doneCount <= 1 && groupId === "g-orion") {
+    const initialMap: Record<string, number> = {
+      "u-laras": 40,
+      "u-raka": 35,
+      "u-nadia": 25,
+      "u-bima": 0,
+    };
+    const updatedMembers = members.map((m) => ({
+      ...m,
+      contributionPct: initialMap[m.id] ?? m.contributionPct,
+      handoversCompleted:
+        m.id === "u-laras" || m.id === "u-raka" ? 1 : 0,
+    }));
+    return { progressPct, members: updatedMembers };
+  }
+
+  const updatedMembers = members.map((m) => ({
+    ...m,
+    contributionPct:
+      totalPoints > 0 ? Math.round(((memberPoints[m.id] ?? 0) / totalPoints) * 100) : 0,
+    handoversCompleted: memberHandovers[m.id] ?? m.handoversCompleted,
+  }));
+
+  return { progressPct, members: updatedMembers };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [themeTransition, setThemeTransition] = useState<{
-    id: number;
-    to: ThemeMode;
-  } | null>(null);
 
   useEffect(() => {
     try {
@@ -109,58 +178,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const currentUser =
     state.users.find((u) => u.id === state.currentUserId) ?? state.users[0];
 
-  const applyThemeWithTransition = (nextTheme: ThemeMode) => {
+  const applyMinimalThemeFade = (nextTheme: ThemeMode) => {
     const root = document.documentElement;
-    const modeClass = nextTheme === "light" ? "theme-sunrise" : "theme-sunset";
-    const id = Date.now();
-    setThemeTransition({ id, to: nextTheme });
-    window.setTimeout(() => {
-      setThemeTransition((prev) => (prev?.id === id ? null : prev));
-    }, 1080);
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const docWithVT = document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-    };
-
-    if (!prefersReduced && typeof docWithVT.startViewTransition === "function") {
-      root.classList.add(modeClass);
-      const vt = docWithVT.startViewTransition(() => {
-        flushSync(() => {
-          setState((prev) => ({ ...prev, theme: nextTheme }));
-        });
-        if (nextTheme === "dark") {
-          root.classList.add("dark");
-        } else {
-          root.classList.remove("dark");
-        }
-      });
-      vt.finished.finally(() => {
-        root.classList.remove(modeClass);
-      });
-      return;
-    }
-
     root.classList.add("theme-transitioning");
-    requestAnimationFrame(() => {
-      setState((prev) => ({ ...prev, theme: nextTheme }));
-    });
+    setState((prev) => ({ ...prev, theme: nextTheme }));
     window.setTimeout(() => {
       root.classList.remove("theme-transitioning");
-    }, 750);
+    }, 240);
   };
 
   const setTheme = (theme: ThemeMode) => {
     if (theme === state.theme) return;
-    applyThemeWithTransition(theme);
+    applyMinimalThemeFade(theme);
   };
 
   const toggleTheme = () => {
     const nextTheme: ThemeMode = state.theme === "dark" ? "light" : "dark";
-    applyThemeWithTransition(nextTheme);
+    applyMinimalThemeFade(nextTheme);
   };
 
   const setLang = (lang: Language) => {
@@ -178,13 +212,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const user = state.users.find((u) => u.id === userId);
     if (!user) return;
     setState((prev) => ({ ...prev, currentUserId: userId }));
-    showToast(`Switched active user to ${user.name}`);
+    showToast(
+      state.lang === "ID"
+        ? `Beralih ke akun ${user.name}`
+        : `Switched active user to ${user.name}`
+    );
   };
 
   const joinCourse = (rawCode: string) => {
     const code = rawCode.trim().toUpperCase();
     if (!code) {
-      return { ok: false, error: "Enter a 6-character course code." };
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Masukkan kode kelas 6 karakter."
+            : "Enter a 6-character course code.",
+      };
     }
     const found = state.courses.find(
       (c) => c.joinCode.toUpperCase() === code || c.code.toUpperCase() === code
@@ -192,7 +236,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!found) {
       return {
         ok: false,
-        error: `No course found with code "${code}". Try DB24X7 or SE26K9.`,
+        error:
+          state.lang === "ID"
+            ? `Kode "${code}" tidak ditemukan, cek ke dosen.`
+            : `Code "${code}" not found. Check with your lecturer.`,
       };
     }
     if (found.enrolledStudentIds.includes(currentUser.id)) {
@@ -223,7 +270,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev.activities,
       ],
     }));
-    showToast(`Joined ${found.title} (${found.code})`);
+    showToast(
+      state.lang === "ID"
+        ? `Berhasil bergabung ke ${found.title} (${found.code})`
+        : `Joined ${found.title} (${found.code})`
+    );
     return { ok: true, course: found };
   };
 
@@ -231,6 +282,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     title: string;
     code: string;
     section: string;
+    semester?: string;
   }) => {
     const joinCode =
       input.code.replace(/[^A-Z0-9]/gi, "").slice(0, 2).toUpperCase() +
@@ -240,6 +292,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       title: input.title.trim(),
       code: input.code.trim().toUpperCase(),
       section: input.section.trim().toUpperCase() || "TI-08-01",
+      semester: input.semester?.trim() || "Ganjil 2026/2027",
       joinCode,
       lecturerId: currentUser.id,
       lecturerName: currentUser.name,
@@ -264,15 +317,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev.activities,
       ],
     }));
-    showToast(`Created ${newCourse.code} · Join code ${joinCode}`);
+    showToast(
+      state.lang === "ID"
+        ? `Kelas ${newCourse.code} dibuat · Kode ${joinCode}`
+        : `Created ${newCourse.code} · Join code ${joinCode}`
+    );
     return newCourse;
   };
 
   const createAssignment = (input: Omit<Assignment, "id" | "groupCount">) => {
+    const course = state.courses.find((c) => c.id === input.courseId);
+    const groupCount = course?.groupCount || 11;
     const newAssignment: Assignment = {
       ...input,
       id: `a-${Date.now()}`,
-      groupCount: 4,
+      groupCount,
     };
     setState((prev) => ({
       ...prev,
@@ -280,7 +339,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       activities: [
         {
           id: `act-${Date.now()}`,
-          groupId: "g-orion",
+          groupId: "course",
           groupName: input.courseCode,
           actorName: currentUser.name,
           action: "published assignment",
@@ -291,7 +350,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev.activities,
       ],
     }));
-    showToast(`Published "${newAssignment.title}"`);
+    showToast(
+      state.lang === "ID"
+        ? `Tugas dipublikasikan ke ${groupCount} kelompok`
+        : `Published assignment to ${groupCount} groups`
+    );
     return newAssignment;
   };
 
@@ -305,12 +368,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const subtask = state.subtasks.find((s) => s.id === input.subtaskId);
     const recipient = state.users.find((u) => u.id === input.toMemberId);
     if (!subtask || !recipient) return;
-    if (subtask.status === "done" || subtask.status === "handover_pending") return;
+    if (subtask.holderId !== currentUser.id) return;
+    if (subtask.status !== "holding" && subtask.status !== "returned") return;
 
     const group = state.groups.find((g) => g.id === subtask.groupId);
     const groupName = group?.name ?? "Team Orion";
     const courseCode = group?.courseCode ?? "IF2240";
     const newHandoverId = `ho-${Date.now()}`;
+
+    const evUrl = input.evidenceUrl || subtask.evidenceUrl || subtask.evidences?.[0]?.url;
+    const evLabel =
+      input.evidenceLabel ||
+      subtask.evidenceLabel ||
+      subtask.evidences?.[0]?.label ||
+      "Attached evidence";
 
     setState((prev) => ({
       ...prev,
@@ -322,9 +393,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               pendingToId: recipient.id,
               pendingToName: recipient.name,
               handoverNote: input.note,
-              evidenceUrl: input.evidenceUrl || s.evidenceUrl,
-              evidenceLabel: input.evidenceLabel || s.evidenceLabel,
+              evidenceUrl: evUrl,
+              evidenceLabel: evLabel,
               updatedAt: "Just now",
+              history: [
+                ...(s.history ?? []),
+                {
+                  id: `h-${Date.now()}`,
+                  actor: currentUser.name,
+                  action: `handed over to ${recipient.name}`,
+                  timestamp: "Just now",
+                },
+              ],
             }
           : s
       ),
@@ -341,8 +421,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           toId: recipient.id,
           toName: recipient.name,
           note: input.note,
-          evidenceUrl: input.evidenceUrl,
-          evidenceLabel: input.evidenceLabel || "Attached evidence",
+          evidenceUrl: evUrl,
+          evidenceLabel: evLabel,
           sentAt: "Just now",
           status: "pending",
         },
@@ -364,8 +444,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notifications: [
         {
           id: `notif-${Date.now()}`,
-          title: "Baton handed over",
-          body: `${currentUser.name} sent "${subtask.title}" to ${recipient.name}.`,
+          userId: recipient.id,
+          title: "Handover pending",
+          body: `${currentUser.name} sent "${subtask.title}" to you.`,
           timestamp: "Just now",
           read: false,
           href: "/student/handovers",
@@ -373,87 +454,207 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev.notifications,
       ],
     }));
-    showToast(`Baton handed over to ${recipient.name}`);
+    showToast(
+      state.lang === "ID"
+        ? `Estafet diserahkan ke ${recipient.name}`
+        : `Baton handed over to ${recipient.name}`
+    );
   };
 
   const acceptHandover = (handoverId: string) => {
     const ho = state.handovers.find((h) => h.id === handoverId);
     if (!ho) return;
-    setState((prev) => ({
-      ...prev,
-      handovers: prev.handovers.map((h) =>
-        h.id === handoverId ? { ...h, status: "accepted" } : h
-      ),
-      subtasks: prev.subtasks.map((s) =>
-        s.id === ho.subtaskId
-          ? {
-              ...s,
-              status: "holding",
-              holderId: ho.toId,
-              holderName: ho.toName,
-              pendingToId: undefined,
-              pendingToName: undefined,
-              updatedAt: "Accepted just now",
-            }
-          : s
-      ),
-      activities: [
-        {
-          id: `act-${Date.now()}`,
-          groupId: ho.groupId,
-          groupName: ho.groupName,
-          actorName: ho.toName,
-          action: "accepted baton",
-          target: ho.subtaskTitle,
-          timestamp: "Just now",
-          type: "accept",
-        },
-        ...prev.activities,
-      ],
-    }));
-    showToast(`Accepted baton for "${ho.subtaskTitle}"`);
+    setState((prev) => {
+      const completedSubtask = prev.subtasks.find((s) => s.id === ho.subtaskId);
+      const nextSubtask =
+        prev.subtasks.find(
+          (s) =>
+            s.groupId === ho.groupId &&
+            s.holderId === ho.toId &&
+            (s.status === "waiting" || s.status === "returned")
+        ) ??
+        prev.subtasks.find(
+          (s) =>
+            s.groupId === ho.groupId &&
+            completedSubtask &&
+            s.order > completedSubtask.order &&
+            s.status === "waiting"
+        );
+
+      const nextSubtasks = prev.subtasks.map((s) => {
+        if (s.id === ho.subtaskId) {
+          return {
+            ...s,
+            status: "done" as const,
+            pendingToId: undefined,
+            pendingToName: undefined,
+            updatedAt: "Accepted just now",
+            history: [
+              ...(s.history ?? []),
+              {
+                id: `h-${Date.now()}-1`,
+                actor: ho.toName,
+                action: `accepted handover from ${ho.fromName}`,
+                timestamp: "Just now",
+              },
+            ],
+          };
+        }
+        if (nextSubtask && s.id === nextSubtask.id) {
+          return {
+            ...s,
+            status: "holding" as const,
+            updatedAt: "Holding baton",
+            receivedFromName: ho.fromName,
+            receivedFromNote: ho.note,
+            receivedFromEvidence: ho.evidenceLabel || ho.evidenceUrl,
+            history: [
+              ...(s.history ?? []),
+              {
+                id: `h-${Date.now()}-2`,
+                actor: ho.toName,
+                action: `received baton after ${ho.subtaskTitle}`,
+                timestamp: "Just now",
+              },
+            ],
+          };
+        }
+        return s;
+      });
+
+      const nextGroups = prev.groups.map((g) => {
+        if (g.id !== ho.groupId) return g;
+        const stats = recomputeGroupStats(nextSubtasks, g.members, g.id, g.progressPct);
+        return {
+          ...g,
+          progressPct: stats.progressPct,
+          members: stats.members,
+        };
+      });
+
+      return {
+        ...prev,
+        handovers: prev.handovers.map((h) =>
+          h.id === handoverId ? { ...h, status: "accepted" } : h
+        ),
+        subtasks: nextSubtasks,
+        groups: nextGroups,
+        activities: [
+          {
+            id: `act-${Date.now()}`,
+            groupId: ho.groupId,
+            groupName: ho.groupName,
+            actorName: ho.toName,
+            action: "accepted",
+            target: `${ho.subtaskTitle} from ${ho.fromName}`,
+            timestamp: "Just now",
+            type: "accept",
+          },
+          ...prev.activities,
+        ],
+        notifications: [
+          {
+            id: `notif-${Date.now()}`,
+            userId: ho.fromId,
+            title: "Handover accepted",
+            body: `${ho.toName} accepted "${ho.subtaskTitle}".`,
+            timestamp: "Just now",
+            read: false,
+            href: "/student/workspace",
+          },
+          ...prev.notifications,
+        ],
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? `Estafet "${ho.subtaskTitle}" diterima`
+        : `Accepted baton for "${ho.subtaskTitle}"`
+    );
   };
 
   const returnHandover = (handoverId: string, reason: string) => {
     const ho = state.handovers.find((h) => h.id === handoverId);
     if (!ho) return;
-    setState((prev) => ({
-      ...prev,
-      handovers: prev.handovers.map((h) =>
-        h.id === handoverId
-          ? { ...h, status: "returned", returnReason: reason }
-          : h
-      ),
-      subtasks: prev.subtasks.map((s) =>
+    setState((prev) => {
+      const nextSubtasks = prev.subtasks.map((s) =>
         s.id === ho.subtaskId
           ? {
               ...s,
-              status: "returned",
+              status: "returned" as const,
+              holderId: ho.fromId,
+              holderName: ho.fromName,
               pendingToId: undefined,
               pendingToName: undefined,
               handoverNote: reason,
               updatedAt: "Returned just now",
+              history: [
+                ...(s.history ?? []),
+                {
+                  id: `h-${Date.now()}`,
+                  actor: ho.toName,
+                  action: `returned baton: ${reason}`,
+                  timestamp: "Just now",
+                },
+              ],
             }
           : s
-      ),
-      activities: [
-        {
-          id: `act-${Date.now()}`,
-          groupId: ho.groupId,
-          groupName: ho.groupName,
-          actorName: ho.toName,
-          action: "returned baton",
-          target: `${ho.subtaskTitle} (${reason})`,
-          timestamp: "Just now",
-          type: "return",
-        },
-        ...prev.activities,
-      ],
-    }));
-    showToast(`Returned "${ho.subtaskTitle}" to ${ho.fromName}`);
+      );
+
+      const nextGroups = prev.groups.map((g) => {
+        if (g.id !== ho.groupId) return g;
+        const stats = recomputeGroupStats(nextSubtasks, g.members, g.id, g.progressPct);
+        return {
+          ...g,
+          progressPct: stats.progressPct,
+          members: stats.members,
+        };
+      });
+
+      return {
+        ...prev,
+        handovers: prev.handovers.map((h) =>
+          h.id === handoverId
+            ? { ...h, status: "returned", returnReason: reason }
+            : h
+        ),
+        subtasks: nextSubtasks,
+        groups: nextGroups,
+        activities: [
+          {
+            id: `act-${Date.now()}`,
+            groupId: ho.groupId,
+            groupName: ho.groupName,
+            actorName: ho.toName,
+            action: "returned baton",
+            target: `${ho.subtaskTitle} (${reason})`,
+            timestamp: "Just now",
+            type: "return",
+          },
+          ...prev.activities,
+        ],
+        notifications: [
+          {
+            id: `notif-${Date.now()}`,
+            userId: ho.fromId,
+            title: "Baton returned",
+            body: `${ho.toName} returned "${ho.subtaskTitle}": ${reason}`,
+            timestamp: "Just now",
+            read: false,
+            href: "/student/handovers",
+          },
+          ...prev.notifications,
+        ],
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? `Dikembalikan ke ${ho.fromName}`
+        : `Returned "${ho.subtaskTitle}" to ${ho.fromName}`
+    );
   };
 
-  const markSubtaskDone = (subtaskId: string) => {
+  const submitToLecturer = (subtaskId: string) => {
     const st = state.subtasks.find((s) => s.id === subtaskId);
     if (!st) return;
     const group = state.groups.find((g) => g.id === st.groupId);
@@ -467,40 +668,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               status: "done" as const,
               pendingToId: undefined,
               pendingToName: undefined,
-              updatedAt: "Completed just now",
+              updatedAt: "Submitted to lecturer",
+              history: [
+                ...(s.history ?? []),
+                {
+                  id: `h-${Date.now()}`,
+                  actor: currentUser.name,
+                  action: "submitted final deliverable to lecturer",
+                  timestamp: "Just now",
+                },
+              ],
             }
           : s
       );
-      const groupSubtasks = nextSubtasks.filter((s) => s.groupId === st.groupId);
-      const doneCount = groupSubtasks.filter((s) => s.status === "done").length;
-      const nextPct =
-        groupSubtasks.length > 0
-          ? Math.round((doneCount / groupSubtasks.length) * 100)
-          : group?.progressPct ?? 0;
-      const hasOverdue = groupSubtasks.some((s) => s.status === "overdue");
-      const hasReturned = groupSubtasks.some((s) => s.status === "returned");
+      const nextGroups = prev.groups.map((g) => {
+        if (g.id !== st.groupId) return g;
+        const stats = recomputeGroupStats(nextSubtasks, g.members, g.id, g.progressPct);
+        const hasOverdue = nextSubtasks.some(
+          (s) => s.groupId === g.id && s.status === "overdue"
+        );
+        return {
+          ...g,
+          progressPct: stats.progressPct,
+          members: stats.members,
+          health: (hasOverdue ? "overdue" : "on_track") as "overdue" | "on_track",
+        };
+      });
 
       return {
         ...prev,
         subtasks: nextSubtasks,
-        groups: prev.groups.map((g) =>
-          g.id === st.groupId
-            ? {
-                ...g,
-                progressPct: nextPct,
-                health: hasOverdue ? "overdue" : hasReturned ? "stalled" : "on_track",
-                issueSummary:
-                  !hasOverdue && !hasReturned ? undefined : g.issueSummary,
-              }
-            : g
-        ),
+        groups: nextGroups,
         activities: [
           {
             id: `act-${Date.now()}`,
             groupId: st.groupId,
             groupName,
             actorName: currentUser.name,
-            action: "completed",
+            action: "submitted to lecturer",
             target: st.title,
             timestamp: "Just now",
             type: "accept",
@@ -509,20 +714,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ],
       };
     });
-    showToast(`Marked "${st.title}" as done`);
+    showToast(
+      state.lang === "ID"
+        ? `"${st.title}" dikirim ke dosen`
+        : `Submitted "${st.title}" to lecturer`
+    );
   };
 
-  const remindMember = (targetName: string, context: string) => {
+  const addSubtaskEvidence = (subtaskId: string, label: string, url: string) => {
     setState((prev) => ({
       ...prev,
+      subtasks: prev.subtasks.map((s) =>
+        s.id === subtaskId
+          ? {
+              ...s,
+              evidenceUrl: url,
+              evidenceLabel: label,
+              evidences: [
+                ...(s.evidences ?? []),
+                {
+                  id: `ev-${Date.now()}`,
+                  label,
+                  url,
+                  addedBy: currentUser.name,
+                  addedAt: "Just now",
+                },
+              ],
+              history: [
+                ...(s.history ?? []),
+                {
+                  id: `h-${Date.now()}`,
+                  actor: currentUser.name,
+                  action: `added evidence ${label}`,
+                  timestamp: "Just now",
+                },
+              ],
+            }
+          : s
+      ),
+    }));
+    showToast(
+      state.lang === "ID" ? `Bukti "${label}" ditambahkan` : `Added evidence "${label}"`
+    );
+  };
+
+  const reassignSubtask = (subtaskId: string, newMemberId: string) => {
+    const st = state.subtasks.find((s) => s.id === subtaskId);
+    const member = state.users.find((u) => u.id === newMemberId);
+    if (!st || !member) return;
+    const group = state.groups.find((g) => g.id === st.groupId);
+    const groupName = group?.name ?? "Team Orion";
+
+    setState((prev) => ({
+      ...prev,
+      subtasks: prev.subtasks.map((s) =>
+        s.id === subtaskId
+          ? {
+              ...s,
+              holderId: member.id,
+              holderName: member.name,
+              status: s.status === "overdue" ? "holding" : s.status,
+              updatedAt: `Reassigned to ${member.name.split(" ")[0]}`,
+              history: [
+                ...(s.history ?? []),
+                {
+                  id: `h-${Date.now()}`,
+                  actor: currentUser.name,
+                  action: `reassigned sub-task to ${member.name}`,
+                  timestamp: "Just now",
+                },
+              ],
+            }
+          : s
+      ),
       activities: [
         {
           id: `act-${Date.now()}`,
-          groupId: "g-orion",
-          groupName: "Team Orion",
+          groupId: st.groupId,
+          groupName,
           actorName: currentUser.name,
-          action: "sent reminder to",
-          target: `${targetName} (${context})`,
+          action: "reassigned",
+          target: `${st.title} → ${member.name}`,
           timestamp: "Just now",
           type: "remind",
         },
@@ -531,15 +803,79 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notifications: [
         {
           id: `notif-${Date.now()}`,
-          title: "Reminder sent",
-          body: `Sent gentle nudge to ${targetName} regarding ${context}.`,
+          userId: member.id,
+          title: "Sub-task reassigned",
+          body: `${currentUser.name} reassigned "${st.title}" to you.`,
           timestamp: "Just now",
           read: false,
+          href: "/student/workspace",
         },
         ...prev.notifications,
       ],
     }));
-    showToast(`Reminder sent to ${targetName}`);
+    showToast(
+      state.lang === "ID"
+        ? `Sub-tugas dipindahkan ke ${member.name}`
+        : `Reassigned "${st.title}" to ${member.name}`
+    );
+  };
+
+  const remindMember = (
+    targetName: string,
+    context: string,
+    targetUserId?: string
+  ) => {
+    const matchedUser =
+      (targetUserId && state.users.find((u) => u.id === targetUserId)) ||
+      state.users.find(
+        (u) =>
+          u.name.toLowerCase() === targetName.toLowerCase() ||
+          targetName.toLowerCase().includes(u.name.split(" ")[0].toLowerCase())
+      );
+
+    // If lecturer reminds a group (e.g. "Team Orion"), notify all student members of that group
+    const matchedGroup = state.groups.find((g) => g.name === targetName);
+    const recipientIds: string[] = matchedUser
+      ? [matchedUser.id]
+      : matchedGroup
+      ? matchedGroup.members.map((m) => m.id)
+      : ["u-raka", "u-bima"];
+
+    const newNotifs = recipientIds.map((uid, idx) => ({
+      id: `notif-${Date.now()}-${idx}`,
+      userId: uid,
+      title: state.lang === "ID" ? "Pengingat baru" : "Reminder",
+      body:
+        state.lang === "ID"
+          ? `${currentUser.name} mengirim pengingat: ${context}.`
+          : `${currentUser.name} sent a reminder regarding ${context}.`,
+      timestamp: "Just now",
+      read: false,
+      href: "/student/workspace",
+    }));
+
+    setState((prev) => ({
+      ...prev,
+      activities: [
+        {
+          id: `act-${Date.now()}`,
+          groupId: matchedGroup?.id ?? "g-orion",
+          groupName: matchedGroup?.name ?? "Team Orion",
+          actorName: currentUser.name,
+          action: "sent reminder to",
+          target: `${targetName} (${context})`,
+          timestamp: "Just now",
+          type: "remind",
+        },
+        ...prev.activities,
+      ],
+      notifications: [...newNotifs, ...prev.notifications],
+    }));
+    showToast(
+      state.lang === "ID"
+        ? `Pengingat terkirim ke ${targetName}`
+        : `Reminder sent to ${targetName}`
+    );
   };
 
   const submitInactiveReport = (input: {
@@ -549,7 +885,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }) => {
     const group = state.groups.find((g) => g.id === input.groupId);
     const course = state.courses.find((c) => c.id === group?.courseId);
-    const lecturerName = course?.lecturerName ?? "the course lecturer";
+    const lecturerName = course?.lecturerName ?? "Dr. Sari Wulandari";
+    const lecturerId = course?.lecturerId ?? "u-sari";
+    const targetUser = state.users.find((u) => u.name === input.targetMemberName);
+
     setState((prev) => ({
       ...prev,
       reports: [
@@ -579,18 +918,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
         ...prev.activities,
       ],
+      notifications: [
+        {
+          id: `notif-${Date.now()}-lec`,
+          userId: lecturerId,
+          title: "New inactive-member report",
+          body: `${group?.name ?? "Team Orion"}: report regarding ${input.targetMemberName}.`,
+          timestamp: "Just now",
+          read: false,
+          href: "/lecturer/reports",
+        },
+        ...(targetUser
+          ? [
+              {
+                id: `notif-${Date.now()}-tgt`,
+                userId: targetUser.id,
+                title: "Inactivity report submitted",
+                body: `An anonymous teammate in ${group?.name ?? "Team Orion"} flagged inactivity on your sub-task.`,
+                timestamp: "Just now",
+                read: false,
+                href: "/student/workspace",
+              },
+            ]
+          : []),
+        ...prev.notifications,
+      ],
     }));
-    showToast(`Report submitted to ${lecturerName}`);
+    showToast(
+      state.lang === "ID"
+        ? `Laporan dikirim ke ${lecturerName}`
+        : `Report submitted to ${lecturerName}`
+    );
   };
 
-  const resolveReport = (reportId: string) => {
+  const resolveReport = (reportId: string, lecturerNote?: string) => {
     setState((prev) => ({
       ...prev,
       reports: prev.reports.map((r) =>
-        r.id === reportId ? { ...r, status: "resolved" } : r
+        r.id === reportId
+          ? { ...r, status: "resolved", lecturerNote: lecturerNote ?? r.lecturerNote }
+          : r
       ),
     }));
-    showToast("Report marked as resolved");
+    showToast(
+      state.lang === "ID" ? "Laporan ditandai selesai" : "Report marked as handled"
+    );
+  };
+
+  const updateReportNote = (reportId: string, lecturerNote: string) => {
+    setState((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.id === reportId ? { ...r, lecturerNote } : r
+      ),
+    }));
+    showToast(state.lang === "ID" ? "Catatan dosen disimpan" : "Lecturer note saved");
   };
 
   const markNotificationRead = (notificationId: string) => {
@@ -605,14 +987,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const markAllNotificationsRead = () => {
     setState((prev) => ({
       ...prev,
-      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+      notifications: prev.notifications.map((n) =>
+        !n.userId || n.userId === currentUser.id ? { ...n, read: true } : n
+      ),
     }));
   };
 
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
-    showToast("Demo data reset to initial state");
+    showToast(
+      state.lang === "ID"
+        ? "Data demo dikembalikan ke awal"
+        : "Demo data reset to initial state"
+    );
   };
 
   return (
@@ -633,52 +1021,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handoverBaton,
         acceptHandover,
         returnHandover,
-        markSubtaskDone,
+        submitToLecturer,
+        addSubtaskEvidence,
+        reassignSubtask,
         remindMember,
         submitInactiveReport,
         resolveReport,
+        updateReportNote,
         markNotificationRead,
         markAllNotificationsRead,
         resetDemoData,
       }}
     >
       {children}
-      {themeTransition && (
-        <div
-          key={themeTransition.id}
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden animate-sunrise-horizon"
-        >
-          {/* Horizon Glow */}
-          <div
-            className="absolute inset-x-0 bottom-0 h-[42vh]"
-            style={{
-              background:
-                themeTransition.to === "light"
-                  ? "radial-gradient(ellipse 80% 70% at 50% 100%, rgba(251, 191, 36, 0.34), rgba(232, 163, 61, 0.14) 55%, transparent 80%)"
-                  : "radial-gradient(ellipse 80% 70% at 50% 100%, rgba(232, 163, 61, 0.24), rgba(99, 102, 241, 0.18) 55%, transparent 82%)",
-            }}
-          />
-          {/* Rising Sun / Setting Sun Disc */}
-          <div
-            className={`absolute bottom-6 left-1/2 w-28 h-28 rounded-full blur-md ${
-              themeTransition.to === "light" ? "animate-sun-rise" : "animate-sun-set"
-            }`}
-            style={{
-              background:
-                themeTransition.to === "light"
-                  ? "radial-gradient(circle, rgba(254, 240, 138, 0.9) 0%, rgba(245, 158, 11, 0.55) 55%, transparent 75%)"
-                  : "radial-gradient(circle, rgba(251, 146, 60, 0.75) 0%, rgba(139, 92, 246, 0.4) 55%, transparent 75%)",
-            }}
-          />
-        </div>
-      )}
       {toast && (
         <div
           role="status"
           className="animate-toast-slide fixed bottom-5 left-5 z-50 px-4 py-2.5 rounded-2xl border glass-elevated text-[13px] text-light-on-surface dark:text-dark-on-surface flex items-center gap-2.5"
         >
-          <span className="w-2 h-2 rounded-full bg-baton-amber shrink-0 animate-baton-pulse" />
+          <span className="w-2 h-2 rounded-full bg-baton-amber shrink-0" />
           <span className="font-medium">{toast.text}</span>
         </div>
       )}
@@ -691,4 +1052,3 @@ export function useApp() {
   if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
 }
-

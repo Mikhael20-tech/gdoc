@@ -25,6 +25,7 @@ export interface Course {
   id: string;
   code: string;
   section: string;
+  semester?: string;
   title: string;
   joinCode: string;
   lecturerId: string;
@@ -44,6 +45,21 @@ export interface GroupMember {
   avgHoldHours: number;
 }
 
+export interface SubtaskEvidence {
+  id: string;
+  label: string;
+  url: string;
+  addedBy: string;
+  addedAt: string;
+}
+
+export interface SubtaskHistoryItem {
+  id: string;
+  actor: string;
+  action: string;
+  timestamp: string;
+}
+
 export interface Subtask {
   id: string;
   order: number;
@@ -60,6 +76,11 @@ export interface Subtask {
   evidenceUrl?: string;
   evidenceLabel?: string;
   handoverNote?: string;
+  receivedFromName?: string;
+  receivedFromNote?: string;
+  receivedFromEvidence?: string;
+  evidences?: SubtaskEvidence[];
+  history?: SubtaskHistoryItem[];
 }
 
 export interface Group {
@@ -129,10 +150,12 @@ export interface InactiveReport {
   reason: string;
   createdAt: string;
   status: "open" | "resolved";
+  lecturerNote?: string;
 }
 
 export interface NotificationItem {
   id: string;
+  userId?: string;
   title: string;
   body: string;
   timestamp: string;

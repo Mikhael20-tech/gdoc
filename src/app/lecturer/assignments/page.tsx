@@ -1,0 +1,243 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
+import { useApp } from "@/lib/store";
+
+export default function LecturerAssignmentsPage() {
+  const router = useRouter();
+  const { state } = useApp();
+  const isId = state.lang === "ID";
+
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
+    state.assignments[0]?.id ?? "a-library"
+  );
+  const [filter, setFilter] = useState<
+    "all" | "on_track" | "stalled" | "overdue" | "reports"
+  >("all");
+
+  const activeAssignment =
+    state.assignments.find((a) => a.id === selectedAssignmentId) ??
+    state.assignments[0];
+
+  const assignmentGroups = state.groups.filter(
+    (g) => g.assignmentId === activeAssignment?.id || g.courseId === activeAssignment?.courseId
+  );
+
+  const filteredGroups = assignmentGroups.filter((g) => {
+    if (filter === "all") return true;
+    if (filter === "reports") {
+      return state.reports.some((r) => r.groupId === g.id && r.status === "open");
+    }
+    return g.health === filter;
+  });
+
+  return (
+    <AppShell breadcrumb={isId ? "Tugas kelompok" : "Assignments"}>
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-light-border dark:border-dark-border">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[24px] font-semibold tracking-tight">
+            {isId ? "Tugas kelompok" : "Assignments"}
+          </h1>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId
+              ? "Pantau seluruh tugas dan kesehatan setiap kelompok dalam satu tampilan."
+              : "Monitor all assignments and inspect group relay health across your courses."}
+          </p>
+        </div>
+
+        <Link
+          href="/lecturer/assignments/new"
+          className="min-h-[36px] px-4 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90 self-start sm:self-auto"
+        >
+          {isId ? "+ Tugas kelompok baru" : "+ New group assignment"}
+        </Link>
+      </section>
+
+      {/* Assignment Selector Cards */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {state.assignments.map((a) => {
+          const groupsForA = state.groups.filter(
+            (g) => g.assignmentId === a.id || g.courseId === a.courseId
+          );
+          const onTrack = groupsForA.filter((g) => g.health === "on_track").length;
+          const stalled = groupsForA.filter((g) => g.health === "stalled").length;
+          const overdue = groupsForA.filter((g) => g.health === "overdue").length;
+          const openReps = state.reports.filter(
+            (r) =>
+              r.status === "open" &&
+              groupsForA.some((g) => g.id === r.groupId)
+          ).length;
+          const selected = a.id === activeAssignment?.id;
+
+          return (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setSelectedAssignmentId(a.id)}
+              className={`bento-card glass-card-hover rounded-3xl border p-5 text-left flex flex-col gap-2 ${
+                selected ? "border-baton-amber ring-1 ring-baton-amber/30" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
+                  {a.courseCode}
+                </span>
+                <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isId ? "Tenggat" : "Due"} {a.dueDate}
+                </span>
+              </div>
+              <h2 className="text-[15px] font-semibold">{a.title}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1">
+                <span>
+                  {groupsForA.length > 0 ? `${onTrack} on track · ${stalled} stalled · ${overdue} overdue` : `${a.groupCount} ${isId ? "kelompok" : "groups"}`}
+                </span>
+                {openReps > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-status-overdue/12 text-status-overdue font-medium">
+                    {openReps} {isId ? "laporan" : "open report"}
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Assignment Overview: All Groups Table */}
+      <section className="bento-card rounded-3xl border p-6 flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[16px] font-semibold">
+              {activeAssignment?.title}
+            </h2>
+            <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {assignmentGroups.length} {isId ? "kelompok terdaftar" : "groups tracked"}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: isId ? "Semua" : "All" },
+                { id: "on_track", label: "On track" },
+                { id: "stalled", label: isId ? "Macet" : "Stalled" },
+                { id: "overdue", label: isId ? "Terlambat" : "Overdue" },
+                { id: "reports", label: isId ? "Ada laporan" : "Has reports" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`h-8 px-3 rounded-xl border text-[12px] ${
+                  filter === f.id
+                    ? "border-baton-amber bg-baton-amber/10 text-baton-amber-light dark:text-baton-amber font-medium"
+                    : "border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredGroups.length === 0 ? (
+          <div className="py-10 text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId
+              ? "Tidak ada kelompok yang cocok dengan filter ini."
+              : "No groups match this filter."}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <th className="font-normal pr-4">{isId ? "Kelompok" : "Group"}</th>
+                  <th className="font-normal pr-4">{isId ? "Anggota" : "Members"}</th>
+                  <th className="font-normal pr-4">{isId ? "Progres" : "Progress"}</th>
+                  <th className="font-normal pr-4">Status</th>
+                  <th className="font-normal pr-4 text-right">{isId ? "Laporan" : "Reports"}</th>
+                  <th className="font-normal text-right">{isId ? "Aksi" : "Action"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredGroups.map((g) => {
+                  const gReports = state.reports.filter(
+                    (r) => r.groupId === g.id && r.status === "open"
+                  ).length;
+
+                  return (
+                    <tr
+                      key={g.id}
+                      onClick={() => router.push(`/lecturer/groups/${g.id}`)}
+                      className="border-b last:border-b-0 border-light-border dark:border-dark-border h-12 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated cursor-pointer"
+                    >
+                      <td className="pr-4 text-[13px] font-medium">{g.name}</td>
+                      <td className="pr-4 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {g.members.map((m) => m.name.split(" ")[0]).join(", ")}
+                      </td>
+                      <td className="pr-4 font-mono text-[12px] tabular-nums">
+                        <div className="inline-flex items-center gap-2">
+                          <div className="w-16 h-1.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated overflow-hidden hidden sm:block">
+                            <div
+                              className="h-full rounded-full bg-baton-amber transition-all duration-500"
+                              style={{ width: `${g.progressPct}%` }}
+                            />
+                          </div>
+                          <span>{g.progressPct}%</span>
+                        </div>
+                      </td>
+                      <td className="pr-4 text-[12px]">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border ${
+                            g.health === "overdue"
+                              ? "bg-status-overdue/12 text-status-overdue border-status-overdue/30"
+                              : g.health === "stalled"
+                              ? "bg-baton-amber/12 text-baton-amber-light dark:text-baton-amber border-baton-amber/30"
+                              : "bg-status-done/12 text-status-done border-status-done/30"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              g.health === "overdue"
+                                ? "bg-status-overdue"
+                                : g.health === "stalled"
+                                ? "bg-baton-amber"
+                                : "bg-status-done"
+                            }`}
+                          />
+                          <span>{g.issueSummary ?? "On track"}</span>
+                        </span>
+                      </td>
+                      <td className="pr-4 text-right font-mono text-[12px]">
+                        {gReports > 0 ? (
+                          <span className="text-status-overdue font-medium">{gReports}</span>
+                        ) : (
+                          "0"
+                        )}
+                      </td>
+                      <td
+                        className="text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link
+                          href={`/lecturer/groups/${g.id}`}
+                          className="text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
+                        >
+                          {isId ? "Detail ›" : "Inspect ›"}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </AppShell>
+  );
+}
+

@@ -138,7 +138,7 @@ function LecturerCoursesContent() {
               {courseGroups.map((g) => (
                 <tr
                   key={g.id}
-                  onClick={() => setSelectedGroup(g)}
+                  onClick={() => router.push(`/lecturer/groups/${g.id}`)}
                   className="border-b border-light-border dark:border-dark-border h-11 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated cursor-pointer"
                 >
                   <td className="pr-4 text-[13px] font-medium">{g.name}</td>
@@ -167,14 +167,13 @@ function LecturerCoursesContent() {
                     className="text-right"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedGroup(g)}
+                    <Link
+                      href={`/lecturer/groups/${g.id}`}
                       className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
                     >
-                      <span>Inspect</span>
+                      <span>{state.lang === "ID" ? "Detail" : "Inspect"}</span>
                       <span aria-hidden="true">›</span>
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               ))}

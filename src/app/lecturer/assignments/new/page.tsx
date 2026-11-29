@@ -8,12 +8,14 @@ import { useApp } from "@/lib/store";
 export default function NewGroupAssignmentPage() {
   const router = useRouter();
   const { state, createAssignment } = useApp();
+  const isId = state.lang === "ID";
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [courseId, setCourseId] = useState(state.courses[0]?.id ?? "c-if2240");
   const [title, setTitle] = useState("");
-  const [dueDate, setDueDate] = useState("22 Dec 2026 · 23:59");
+  const [dueDate, setDueDate] = useState("2026-12-22");
   const [description, setDescription] = useState("");
+  const [stepError, setStepError] = useState("");
 
   const [groupFormation, setGroupFormation] = useState<"auto" | "existing">(
     "existing"
@@ -24,36 +26,74 @@ export default function NewGroupAssignmentPage() {
 
   const selectedCourse =
     state.courses.find((c) => c.id === courseId) ?? state.courses[0];
+  const previewGroups = state.groups.filter((g) => g.courseId === selectedCourse.id);
+
+  const handleNext = () => {
+    if (step === 1) {
+      if (!title.trim()) {
+        setStepError(
+          isId ? "Judul tugas wajib diisi." : "Assignment title is required."
+        );
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (dueDate && dueDate < today) {
+        setStepError(
+          isId
+            ? "Tanggal tenggat tidak boleh di masa lalu."
+            : "Due date cannot be in the past."
+        );
+        return;
+      }
+    }
+    setStepError("");
+    setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
+  };
 
   const handlePublish = () => {
+    if (!title.trim()) {
+      setStep(1);
+      setStepError(
+        isId ? "Judul tugas wajib diisi." : "Assignment title is required."
+      );
+      return;
+    }
     createAssignment({
       courseId: selectedCourse.id,
       courseCode: selectedCourse.code,
-      title: title.trim() || "Midterm Relay Project",
+      title: title.trim(),
       description:
         description.trim() ||
-        "Collaborative group project tracked with AcademiaFlow relay batons.",
-      dueDate,
+        (isId
+          ? "Proyek kelompok kolaboratif yang dilacak dengan estafet AcademiaFlow."
+          : "Collaborative group project tracked with AcademiaFlow relay batons."),
+      dueDate: `${dueDate} · 23:59`,
       requireEvidence,
       autoRemindOverdue,
       maxHoldDays,
     });
-    router.push("/lecturer");
+    router.push("/lecturer/assignments");
   };
 
   return (
-    <AppShell breadcrumb="New group assignment">
+    <AppShell breadcrumb={isId ? "Tugas kelompok baru" : "New group assignment"}>
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-light-border dark:border-dark-border">
         <div className="flex flex-col gap-1">
           <h1 className="text-[24px] font-semibold tracking-tight">
-            New group assignment
+            {isId ? "Tugas kelompok baru" : "New group assignment"}
           </h1>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Step {step} of 3 —{" "}
+            {isId ? `Langkah ${step} dari 3 — ` : `Step ${step} of 3 — `}
             {step === 1
-              ? "Assignment details"
+              ? isId
+                ? "Detail tugas"
+                : "Assignment details"
               : step === 2
-              ? "Groups & members"
+              ? isId
+                ? "Kelompok & anggota"
+                : "Groups & members"
+              : isId
+              ? "Aturan estafet"
               : "Relay rules"}
           </p>
         </div>
@@ -62,9 +102,9 @@ export default function NewGroupAssignmentPage() {
           {[1, 2, 3].map((n) => (
             <span
               key={n}
-              className={`px-2.5 py-1 rounded border ${
+              className={`px-2.5 py-1 rounded-lg border ${
                 step === n
-                  ? "border-baton-amber text-baton-amber-light dark:text-baton-amber"
+                  ? "border-baton-amber text-baton-amber-light dark:text-baton-amber font-medium"
                   : "border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant"
               }`}
             >
@@ -74,11 +114,13 @@ export default function NewGroupAssignmentPage() {
         </div>
       </section>
 
-      <div className="max-w-[640px] rounded-2xl border glass p-6 flex flex-col gap-5">
+      <div className="max-w-[680px] rounded-3xl border bento-card p-6 flex flex-col gap-5">
         {step === 1 && (
           <>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Course</label>
+              <label className="text-[13px] font-medium">
+                {isId ? "Mata kuliah" : "Course"}
+              </label>
               <select
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
@@ -93,86 +135,146 @@ export default function NewGroupAssignmentPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Assignment title</label>
+              <label className="text-[13px] font-medium">
+                {isId ? "Judul tugas *" : "Assignment title *"}
+              </label>
               <input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (stepError) setStepError("");
+                }}
                 placeholder="e.g. Final Project: Campus Library System"
-                className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                className={`h-9 px-3 rounded-lg border bg-light-background dark:bg-dark-background text-[13px] ${
+                  stepError && !title.trim()
+                    ? "border-status-overdue"
+                    : "border-light-border dark:border-dark-border"
+                }`}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Due date</label>
+              <label className="text-[13px] font-medium">
+                {isId ? "Tanggal tenggat" : "Due date"}
+              </label>
               <input
+                type="date"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={(e) => {
+                  setDueDate(e.target.value);
+                  if (stepError) setStepError("");
+                }}
                 className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[13px]"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Brief / deliverables</label>
+              <label className="text-[13px] font-medium">
+                {isId ? "Deskripsi & keluaran" : "Brief / deliverables"}
+              </label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe expected deliverables and milestones..."
+                placeholder={
+                  isId
+                    ? "Jelaskan keluaran dan milestone yang diharapkan..."
+                    : "Describe expected deliverables and milestones..."
+                }
                 className="p-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
               />
             </div>
+
+            {stepError && (
+              <span className="text-[12px] text-status-overdue">{stepError}</span>
+            )}
           </>
         )}
 
         {step === 2 && (
           <div className="flex flex-col gap-4">
-            <span className="text-[13px] font-medium">Group setup</span>
+            <span className="text-[13px] font-medium">
+              {isId ? "Pengaturan kelompok" : "Group setup"}
+            </span>
             <button
               type="button"
               onClick={() => setGroupFormation("existing")}
-              className={`p-4 rounded-lg border text-left flex flex-col gap-1 ${
+              className={`p-4 rounded-2xl border text-left flex flex-col gap-1 ${
                 groupFormation === "existing"
                   ? "border-baton-amber bg-light-surface-elevated dark:bg-dark-surface-elevated"
                   : "border-light-border dark:border-dark-border"
               }`}
             >
               <span className="text-[14px] font-medium">
-                Reuse existing course groups (11 groups)
+                {isId
+                  ? `Gunakan kelompok yang sudah ada (${selectedCourse.groupCount} kelompok)`
+                  : `Reuse existing course groups (${selectedCourse.groupCount} groups)`}
               </span>
               <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Team Orion, Team Atlas, Team Lyra, and 8 other groups in{" "}
-                {selectedCourse.code}.
+                {previewGroups.slice(0, 3).map((g) => g.name).join(", ") || selectedCourse.code}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setGroupFormation("auto")}
-              className={`p-4 rounded-lg border text-left flex flex-col gap-1 ${
+              className={`p-4 rounded-2xl border text-left flex flex-col gap-1 ${
                 groupFormation === "auto"
                   ? "border-baton-amber bg-light-surface-elevated dark:bg-dark-surface-elevated"
                   : "border-light-border dark:border-dark-border"
               }`}
             >
               <span className="text-[14px] font-medium">
-                Auto-assign balanced groups of 4
+                {isId
+                  ? "Bagi otomatis kelompok seimbang (4 orang)"
+                  : "Auto-assign balanced groups of 4"}
               </span>
               <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Randomly distribute {selectedCourse.studentCount} enrolled students.
+                {isId
+                  ? `Distribusikan ${selectedCourse.studentCount} mahasiswa terdaftar secara merata.`
+                  : `Randomly distribute ${selectedCourse.studentCount} enrolled students.`}
               </span>
             </button>
+
+            {previewGroups.length > 0 && (
+              <div className="p-4 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface-elevated/60 dark:bg-dark-surface-elevated/50 flex flex-col gap-2">
+                <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isId ? "Pratinjau kelompok:" : "Group preview:"}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px]">
+                  {previewGroups.slice(0, 4).map((g) => (
+                    <div key={g.id} className="flex flex-col">
+                      <span className="font-medium">{g.name}</span>
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {g.members.map((m) => m.name.split(" ")[0]).join(", ")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {step === 3 && (
           <div className="flex flex-col gap-4">
+            <div className="p-3 rounded-xl border border-baton-amber/30 bg-baton-amber/[0.05] flex flex-col gap-1.5 text-[12px]">
+              <span className="font-semibold text-baton-amber-light dark:text-baton-amber">
+                {isId ? "Aturan inti terkunci (selalu aktif):" : "Core relay rules (always active):"}
+              </span>
+              <span>• {isId ? "Penerima wajib menerima serah-terima sebelum estafet berpindah" : "Recipient must accept handover before baton transfers"}</span>
+              <span>• {isId ? "Mahasiswa boleh melaporkan anggota tidak aktif secara privat ke dosen" : "Students may privately report inactive teammates to lecturer"}</span>
+            </div>
+
             <label className="flex items-start justify-between gap-4 py-2 border-b border-light-border dark:border-dark-border cursor-pointer">
               <div>
                 <div className="text-[13px] font-medium">
-                  Require evidence on handover
+                  {isId ? "Wajibkan bukti saat serah-terima" : "Require evidence on handover"}
                 </div>
                 <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Students must attach a commit, PR, Figma, or Drive link to pass the baton.
+                  {isId
+                    ? "Mahasiswa harus melampirkan tautan commit, PR, Figma, atau Drive."
+                    : "Students must attach a commit, PR, Figma, or Drive link to pass the baton."}
                 </div>
               </div>
               <input
@@ -186,10 +288,12 @@ export default function NewGroupAssignmentPage() {
             <label className="flex items-start justify-between gap-4 py-2 border-b border-light-border dark:border-dark-border cursor-pointer">
               <div>
                 <div className="text-[13px] font-medium">
-                  Auto-remind overdue holders
+                  {isId ? "Ingatkan pemegang tugas terlambat otomatis" : "Auto-remind overdue holders"}
                 </div>
                 <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Send automatic nudges when a sub-task exceeds its due date.
+                  {isId
+                    ? "Kirim pengingat otomatis saat sub-tugas melewati tenggat."
+                    : "Send automatic nudges when a sub-task exceeds its due date."}
                 </div>
               </div>
               <input
@@ -202,9 +306,13 @@ export default function NewGroupAssignmentPage() {
 
             <div className="flex items-center justify-between gap-4 py-2">
               <div>
-                <div className="text-[13px] font-medium">Max hold duration (days)</div>
+                <div className="text-[13px] font-medium">
+                  {isId ? "Durasi tahan maks (hari)" : "Max hold duration (days)"}
+                </div>
                 <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Flag group as stalled if no handover occurs within this window.
+                  {isId
+                    ? "Tandai kelompok macet jika tidak ada serah-terima dalam rentang ini."
+                    : "Flag group as stalled if no handover occurs within this window."}
                 </div>
               </div>
               <input
@@ -223,27 +331,30 @@ export default function NewGroupAssignmentPage() {
           <button
             type="button"
             disabled={step === 1}
-            onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s))}
-            className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px] disabled:opacity-40"
+            onClick={() => {
+              setStepError("");
+              setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s));
+            }}
+            className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px] disabled:opacity-40"
           >
-            Back
+            {isId ? "Kembali" : "Back"}
           </button>
 
           {step < 3 ? (
             <button
               type="button"
-              onClick={() => setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
-              className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+              onClick={handleNext}
+              className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
             >
-              Continue
+              {isId ? "Lanjut" : "Continue"}
             </button>
           ) : (
             <button
               type="button"
               onClick={handlePublish}
-              className="h-9 px-4 rounded-lg bg-baton-amber text-on-baton-amber text-[13px] font-medium"
+              className="h-9 px-4 rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium"
             >
-              Publish assignment
+              {isId ? "Publikasikan tugas" : "Publish assignment"}
             </button>
           )}
         </div>
@@ -251,4 +362,3 @@ export default function NewGroupAssignmentPage() {
     </AppShell>
   );
 }
-

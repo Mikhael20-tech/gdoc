@@ -8,6 +8,7 @@ import { BatonChain } from "@/components/BatonChain";
 export default function LandingPage() {
   const router = useRouter();
   const { state, toggleTheme, toggleLang, switchUser } = useApp();
+  const isId = state.lang === "ID";
 
   const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
 
@@ -18,15 +19,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col relative bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background overflow-x-hidden">
-      {/* Ambient Apple-style Background Glow */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="animate-orb-float absolute -top-32 left-1/4 w-[500px] h-[500px] rounded-full bg-baton-amber/15 dark:bg-baton-amber/12 blur-[130px]" />
-        <div
-          className="animate-orb-float absolute top-1/2 -right-24 w-[420px] h-[420px] rounded-full bg-status-returned/12 dark:bg-status-returned/14 blur-[130px]"
-          style={{ animationDelay: "-5s" }}
-        />
-      </div>
-
       {/* Top Bar */}
       <header className="sticky top-0 z-30 h-[52px] border-b glass px-3 sm:px-8 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -37,8 +29,8 @@ export default function LandingPage() {
           <span className="text-[14px] sm:text-[15px] font-semibold tracking-tight truncate">
             AcademiaFlow
           </span>
-          <span className="hidden md:inline-flex ml-2 px-2 py-0.5 rounded border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-            Relay Baton Tracker
+          <span className="hidden md:inline-flex ml-2 px-2 py-0.5 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+            {isId ? "Pelacak Estafet Tugas" : "Relay Baton Tracker"}
           </span>
         </div>
 
@@ -69,56 +61,59 @@ export default function LandingPage() {
           </button>
           <Link
             href="/auth/sign-in"
-            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
           >
-            Sign in
+            {isId ? "Masuk" : "Sign in"}
           </Link>
           <Link
             href="/auth/sign-up"
-            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
+            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
           >
-            Get started
+            {isId ? "Mulai" : "Get started"}
           </Link>
         </div>
       </header>
 
       {/* Hero */}
       <main className="flex-1 max-w-[1040px] mx-auto w-full px-4 sm:px-8 py-14 flex flex-col gap-12">
-        <section className="animate-fade-up flex flex-col gap-5 max-w-[680px]">
+        <section className="animate-fade-up flex flex-col gap-5 max-w-[700px]">
           <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
             Telkom University Surabaya · IF2240 Demo
           </span>
-          <h1 className="text-[36px] sm:text-[42px] font-semibold tracking-tight leading-[1.15]">
-            Know who holds the baton in every university group project.
+          <h1 className="text-[34px] sm:text-[42px] font-semibold tracking-tight leading-[1.15]">
+            {isId
+              ? "Tahu siapa yang memegang estafet di setiap proyek kelompok."
+              : "Know who holds the baton in every university group project."}
           </h1>
           <p className="text-[15px] leading-6 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            AcademiaFlow replaces vague group chats with an explicit relay chain.
-            Every sub-task has one accountable holder, a due date, and an evidence
-            trail. Handovers must be accepted, and lecturers see real contribution
-            timelines.
+            {isId
+              ? "AcademiaFlow menggantikan grup chat yang kabur dengan rantai estafet yang jelas. Setiap sub-tugas memiliki satu pemegang yang bertanggung jawab, tenggat, dan jejak bukti. Serah-terima harus diterima, dan dosen melihat linimasa kontribusi yang nyata."
+              : "AcademiaFlow replaces vague group chats with an explicit relay chain. Every sub-task has one accountable holder, a due date, and an evidence trail. Handovers must be accepted, and lecturers see real contribution timelines."}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => enterAs("u-raka", "/student")}
-              className="min-h-[38px] px-4 rounded-lg bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
+              className="min-h-[38px] px-4 rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
             >
-              Demo as Student (Raka)
+              {isId ? "Demo sebagai Mahasiswa (Raka)" : "Demo as Student (Raka)"}
             </button>
             <button
               type="button"
               onClick={() => enterAs("u-nadia", "/student/handovers")}
-              className="min-h-[38px] px-4 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+              className="min-h-[38px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
             >
-              Demo Incoming Handover (Nadia)
+              {isId
+                ? "Coba sebagai Nadia — terima estafet"
+                : "Demo as Nadia — accept handover"}
             </button>
             <button
               type="button"
               onClick={() => enterAs("u-sari", "/lecturer")}
-              className="min-h-[38px] px-4 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+              className="min-h-[38px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
             >
-              Demo as Lecturer (Dr. Sari)
+              {isId ? "Demo sebagai Dosen (Dr. Sari)" : "Demo as Lecturer (Dr. Sari)"}
             </button>
           </div>
         </section>
@@ -134,7 +129,7 @@ export default function LandingPage() {
                 Team Orion — Final Project: Campus Library System
               </span>
               <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                IF2240 · Database Systems · Due 20 Dec 2026
+                IF2240 · Database Systems · {isId ? "Tenggat 20 Des 2026" : "Due 20 Dec 2026"}
               </span>
             </div>
             <Link
@@ -142,45 +137,64 @@ export default function LandingPage() {
               onClick={() => switchUser("u-raka")}
               className="text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
             >
-              Open workspace →
+              {isId ? "Buka ruang kelompok →" : "Open workspace →"}
             </Link>
           </div>
 
           <BatonChain subtasks={orionSubtasks} />
         </section>
 
-        {/* 3 Value Pillars */}
-        <section className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-light-border dark:border-dark-border divide-y md:divide-y-0 md:divide-x divide-light-border dark:divide-dark-border">
-          <div className="py-5 md:pr-6 flex flex-col gap-1.5">
-            <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-              01 · Single holder
+        {/* 4-step How it works (G4) */}
+        <section className="flex flex-col gap-4">
+          <h2 className="text-[18px] font-semibold tracking-tight">
+            {isId ? "Cara kerja" : "How it works"}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {(isId
+              ? [
+                  { n: "01", title: "Pegang 1 sub-tugas", desc: "Setiap sub-tugas hanya dipegang satu mahasiswa pada satu waktu." },
+                  { n: "02", title: "Lampirkan bukti", desc: "Sertakan tautan PR GitHub, Figma, atau Drive sebelum menyerahkan." },
+                  { n: "03", title: "Terima atau kembalikan", desc: "Rekan berikutnya meninjau bukti sebelum menerima estafet." },
+                  { n: "04", title: "Pantau otomatis", desc: "Dosen melihat kontribusi nyata, kelompok macet, dan laporan privat." },
+                ]
+              : [
+                  { n: "01", title: "Hold one sub-task", desc: "Each sub-task has a single accountable student holder at a time." },
+                  { n: "02", title: "Attach evidence", desc: "Include a GitHub PR, Figma, or Drive link before handing over." },
+                  { n: "03", title: "Accept or return", desc: "The next teammate verifies the deliverable before taking the baton." },
+                  { n: "04", title: "Lecturer visibility", desc: "Lecturers spot stalled groups early and audit real contributions." },
+                ]
+            ).map((step) => (
+              <div key={step.n} className="bento-card rounded-3xl border p-5 flex flex-col gap-2">
+                <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
+                  {step.n}
+                </span>
+                <h3 className="text-[14px] font-semibold">{step.title}</h3>
+                <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {step.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Scope (G4) */}
+        <section className="bento-card rounded-3xl border p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
+              {isId ? "CAKUPAN PRODUK" : "PRODUCT SCOPE"}
             </span>
-            <h2 className="text-[15px] font-semibold">No diffused responsibility</h2>
-            <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Each sub-task is held by one student at a time. Everyone sees who is
-              holding, who is waiting, and what is overdue.
+            <p className="text-[14px] font-medium">
+              {isId
+                ? "Tersedia sekarang: tugas kelompok mata kuliah · Berikutnya (Fase 2): bimbingan skripsi / TA"
+                : "Available now: course group projects · Next up (Phase 2): thesis / final-year supervision"}
             </p>
           </div>
-          <div className="py-5 md:px-6 flex flex-col gap-1.5">
-            <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-              02 · Verified handover
-            </span>
-            <h2 className="text-[15px] font-semibold">Accept or return with note</h2>
-            <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Handovers require evidence links and explicit acceptance from the
-              next teammate—preventing silent broken builds.
-            </p>
-          </div>
-          <div className="py-5 md:pl-6 flex flex-col gap-1.5">
-            <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-              03 · Lecturer visibility
-            </span>
-            <h2 className="text-[15px] font-semibold">Fair contribution trails</h2>
-            <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Lecturers spot stalled groups early, review inactive-member
-              reports, and export clean PDF audit trails.
-            </p>
-          </div>
+          <Link
+            href="/thesis"
+            className="min-h-[34px] px-4 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[13px] font-medium shrink-0"
+          >
+            {isId ? "Lihat Fase 2 →" : "Preview Phase 2 →"}
+          </Link>
         </section>
       </main>
     </div>
