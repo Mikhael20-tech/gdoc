@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { INITIAL_STATE } from "./mock-data";
 import {
   AppState,
@@ -108,30 +109,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const currentUser =
     state.users.find((u) => u.id === state.currentUserId) ?? state.users[0];
 
-  const triggerThemeTransition = (nextTheme: ThemeMode) => {
+  const applyThemeWithTransition = (nextTheme: ThemeMode) => {
     const root = document.documentElement;
-    root.classList.add("theme-transitioning");
+    const modeClass = nextTheme === "light" ? "theme-sunrise" : "theme-sunset";
     const id = Date.now();
     setThemeTransition({ id, to: nextTheme });
     window.setTimeout(() => {
-      root.classList.remove("theme-transitioning");
       setThemeTransition((prev) => (prev?.id === id ? null : prev));
-    }, 740);
+    }, 1080);
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (!prefersReduced && typeof docWithVT.startViewTransition === "function") {
+      root.classList.add(modeClass);
+      const vt = docWithVT.startViewTransition(() => {
+        flushSync(() => {
+          setState((prev) => ({ ...prev, theme: nextTheme }));
+        });
+        if (nextTheme === "dark") {
+          root.classList.add("dark");
+        } else {
+          root.classList.remove("dark");
+        }
+      });
+      vt.finished.finally(() => {
+        root.classList.remove(modeClass);
+      });
+      return;
+    }
+
+    root.classList.add("theme-transitioning");
+    requestAnimationFrame(() => {
+      setState((prev) => ({ ...prev, theme: nextTheme }));
+    });
+    window.setTimeout(() => {
+      root.classList.remove("theme-transitioning");
+    }, 750);
   };
 
   const setTheme = (theme: ThemeMode) => {
     if (theme === state.theme) return;
-    triggerThemeTransition(theme);
-    setState((prev) => ({ ...prev, theme }));
+    applyThemeWithTransition(theme);
   };
 
   const toggleTheme = () => {
     const nextTheme: ThemeMode = state.theme === "dark" ? "light" : "dark";
-    triggerThemeTransition(nextTheme);
-    setState((prev) => ({
-      ...prev,
-      theme: nextTheme,
-    }));
+    applyThemeWithTransition(nextTheme);
   };
 
   const setLang = (lang: Language) => {
