@@ -135,7 +135,7 @@ export default function GroupWorkspacePage() {
       </section>
 
       {/* Baton Chain Overview */}
-      <section className="glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-3">
+      <section className="bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-medium">Relay chain</span>
           <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">

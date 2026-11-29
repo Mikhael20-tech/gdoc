@@ -38,6 +38,9 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sidebarProfileOpen, setSidebarProfileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(248);
+  const [isResizing, setIsResizing] = useState(false);
 
   const unreadNotifs = state.notifications.filter((n) => !n.read).length;
   const pendingHandoversCount = state.handovers.filter(
@@ -62,6 +65,27 @@ export function AppShell({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!isResizing) return;
+    const onMouseMove = (e: MouseEvent) => {
+      const nextWidth = Math.min(340, Math.max(200, e.clientX));
+      setSidebarWidth(nextWidth);
+    };
+    const onMouseUp = () => {
+      setIsResizing(false);
+    };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [isResizing]);
 
   const isLecturer = currentUser.role === "lecturer";
 
@@ -197,10 +221,23 @@ export function AppShell({
             type="button"
             aria-label="Open menu"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl border border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" strokeLinecap="round" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-xl border border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <rect x="2" y="2.5" width="12" height="11" rx="2" />
+              <path d="M6 2.5v11" />
             </svg>
           </button>
 
@@ -369,15 +406,31 @@ export function AppShell({
             onClick={() => setMobileMenuOpen(false)}
           />
         )}
-        {/* Sidebar */}
+        {/* Sidebar (Resizable & Collapsible) */}
         <aside
           aria-label="Primary navigation"
+          style={{
+            width: mobileMenuOpen ? 248 : sidebarCollapsed ? 72 : sidebarWidth,
+          }}
           className={`${
             mobileMenuOpen
               ? "animate-drawer-left fixed inset-y-[52px] left-0 z-40 flex glass-elevated"
               : "hidden lg:flex glass"
-          } flex-col justify-between w-[232px] shrink-0 border-r py-4 px-2`}
+          } ${
+            isResizing ? "" : "transition-[width] duration-200 ease-out"
+          } relative flex-col justify-between shrink-0 border-r py-4 px-2.5`}
         >
+          {/* Resize Handle (Desktop expanded) */}
+          {!sidebarCollapsed && !mobileMenuOpen && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sidebar"
+              onMouseDown={() => setIsResizing(true)}
+              className="hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize hover:bg-baton-amber/35 active:bg-baton-amber/50 transition-colors z-20"
+            />
+          )}
+
           <div className="flex flex-col gap-4">
             <nav className="flex flex-col gap-1">
               {navItems.map((item) => {
@@ -385,24 +438,31 @@ export function AppShell({
                   item.href === "/student" || item.href === "/lecturer"
                     ? pathname === item.href
                     : pathname.startsWith(item.href);
+                const label = state.lang === "ID" ? item.labelId : item.labelEn;
+                const isCompact = sidebarCollapsed && !mobileMenuOpen;
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    title={isCompact ? label : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between gap-2 min-h-[36px] px-2.5 rounded-lg text-[13px] transition-colors ${
+                    className={`flex items-center ${
+                      isCompact ? "justify-center px-0" : "justify-between px-3"
+                    } gap-2 min-h-[38px] rounded-xl text-[13px] transition-colors ${
                       active
-                        ? "border-l-2 border-baton-amber font-medium text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
-                        : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                        ? "font-semibold text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated shadow-xs"
+                        : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated/70 dark:hover:bg-dark-surface-elevated/70"
                     }`}
                   >
-                    <span className="flex items-center gap-2">
-                      {item.icon}
-                      <span>{state.lang === "ID" ? item.labelId : item.labelEn}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className={active ? "text-baton-amber-light dark:text-baton-amber shrink-0" : "shrink-0"}>
+                        {item.icon}
+                      </span>
+                      {!isCompact && <span className="truncate">{label}</span>}
                     </span>
-                    {typeof item.badge === "number" && (
-                      <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {!isCompact && typeof item.badge === "number" && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                         {item.badge}
                       </span>
                     )}
@@ -414,49 +474,67 @@ export function AppShell({
             <div className="border-t border-light-border dark:border-dark-border pt-2">
               <Link
                 href="/thesis"
+                title={
+                  sidebarCollapsed && !mobileMenuOpen
+                    ? isLecturer
+                      ? "Thesis supervision"
+                      : "Thesis"
+                    : undefined
+                }
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between gap-2 min-h-[36px] px-2.5 rounded-lg text-[13px] ${
+                className={`flex items-center ${
+                  sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "justify-between px-3"
+                } gap-2 min-h-[38px] rounded-xl text-[13px] ${
                   pathname === "/thesis"
-                    ? "border-l-2 border-baton-amber font-medium text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                    ? "font-semibold text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
+                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated/70 dark:hover:bg-dark-surface-elevated/70"
                 }`}
               >
-                <span className="flex items-center gap-2">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
                     <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
                     <path d="M5.5 7V5a2.5 2.5 0 015 0v2" />
                   </svg>
-                  <span>
-                    {isLecturer
-                      ? state.lang === "ID"
-                        ? "Bimbingan skripsi"
-                        : "Thesis supervision"
-                      : state.lang === "ID"
-                      ? "Skripsi"
-                      : "Thesis"}
+                  {(!sidebarCollapsed || mobileMenuOpen) && (
+                    <span className="truncate">
+                      {isLecturer
+                        ? state.lang === "ID"
+                          ? "Bimbingan skripsi"
+                          : "Thesis supervision"
+                        : state.lang === "ID"
+                        ? "Skripsi"
+                        : "Thesis"}
+                    </span>
+                  )}
+                </span>
+                {(!sidebarCollapsed || mobileMenuOpen) && (
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated">
+                    {state.lang === "ID" ? "Segera" : "Soon"}
                   </span>
-                </span>
-                <span className="text-[12px]">
-                  {state.lang === "ID" ? "Segera" : "Soon"}
-                </span>
+                )}
               </Link>
             </div>
 
             <div className="border-t border-light-border dark:border-dark-border pt-2">
               <Link
                 href="/settings"
+                title={sidebarCollapsed && !mobileMenuOpen ? "Settings" : undefined}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-2 min-h-[36px] px-2.5 rounded-lg text-[13px] ${
+                className={`flex items-center ${
+                  sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "px-3"
+                } gap-2.5 min-h-[38px] rounded-xl text-[13px] ${
                   pathname === "/settings"
-                    ? "border-l-2 border-baton-amber font-medium text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                    ? "font-semibold text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
+                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated/70 dark:hover:bg-dark-surface-elevated/70"
                 }`}
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
                   <circle cx="8" cy="8" r="2.2" />
                   <path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" strokeLinecap="round" />
                 </svg>
-                <span>{state.lang === "ID" ? "Pengaturan" : "Settings"}</span>
+                {(!sidebarCollapsed || mobileMenuOpen) && (
+                  <span>{state.lang === "ID" ? "Pengaturan" : "Settings"}</span>
+                )}
               </Link>
             </div>
           </div>
@@ -469,7 +547,7 @@ export function AppShell({
                   aria-hidden="true"
                   onClick={() => setSidebarProfileOpen(false)}
                 />
-                <div className="animate-modal-pop absolute left-0 right-0 bottom-full mb-2 rounded-2xl border glass-elevated p-2 z-50">
+                <div className="animate-modal-pop absolute left-0 bottom-full mb-2 min-w-[224px] rounded-2xl border glass-elevated p-2 z-50">
                   <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
                     {state.lang === "ID" ? "Ganti profil demo" : "Switch profile"}
                   </div>
@@ -510,33 +588,40 @@ export function AppShell({
 
             <button
               type="button"
+              title={sidebarCollapsed && !mobileMenuOpen ? `${currentUser.name} · Switch profile` : undefined}
               onClick={() => setSidebarProfileOpen((v) => !v)}
-              className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated transition-colors"
+              className={`w-full py-2 rounded-xl flex items-center ${
+                sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "justify-between px-2.5"
+              } gap-2 text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated transition-colors`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-7 h-7 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-[11px] font-medium inline-flex items-center justify-center shrink-0">
                   {currentUser.initials}
                 </span>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[12px] text-light-on-surface dark:text-dark-on-surface font-medium truncate">
-                    {currentUser.name}
-                  </span>
-                  <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                    {currentUser.institution}
-                  </span>
-                </div>
+                {(!sidebarCollapsed || mobileMenuOpen) && (
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[12px] text-light-on-surface dark:text-dark-on-surface font-medium truncate">
+                      {currentUser.name}
+                    </span>
+                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                      {currentUser.institution}
+                    </span>
+                  </div>
+                )}
               </div>
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                className="shrink-0 text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary"
-              >
-                <path d="M5 6l3-3 3 3M5 10l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              {(!sidebarCollapsed || mobileMenuOpen) && (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="shrink-0 text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary"
+                >
+                  <path d="M5 6l3-3 3 3M5 10l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </button>
           </div>
         </aside>

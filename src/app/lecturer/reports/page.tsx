@@ -20,7 +20,7 @@ export default function LecturerReportsPage() {
       </section>
 
       {openReports.length === 0 ? (
-        <div className="glass rounded-2xl border p-10 text-center flex flex-col items-center gap-2">
+        <div className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-2">
           <span className="text-[15px] font-medium">Inbox zero</span>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
             There are no open inactive-member reports across your courses.
@@ -32,7 +32,7 @@ export default function LecturerReportsPage() {
             <div
               key={rep.id}
               style={{ animationDelay: `${idx * 60}ms` }}
-              className="animate-fade-up glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-4"
+              className="animate-fade-up bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-col gap-0.5">

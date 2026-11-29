@@ -26,7 +26,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <div className="max-w-[640px] flex flex-col divide-y divide-light-border dark:divide-dark-border border-t border-b border-light-border dark:border-dark-border">
+      <div className="max-w-[680px] bento-card rounded-3xl border p-6 flex flex-col divide-y divide-light-border dark:divide-dark-border">
         <div className="py-5 flex items-center justify-between gap-4">
           <div>
             <div className="text-[14px] font-medium">Theme</div>

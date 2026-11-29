@@ -125,7 +125,7 @@ export default function LandingPage() {
 
         {/* Live Relay Preview */}
         <section
-          className="animate-fade-up glass glass-card-hover rounded-2xl border p-6 flex flex-col gap-5"
+          className="animate-fade-up bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-5"
           style={{ animationDelay: "90ms" }}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-light-border dark:border-dark-border">

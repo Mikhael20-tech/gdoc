@@ -61,7 +61,7 @@ export default function StudentCoursesPage() {
           return (
             <div
               key={course.id}
-              className="glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-4"
+              className="bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-light-border dark:border-dark-border">
                 <div className="flex flex-col gap-0.5">

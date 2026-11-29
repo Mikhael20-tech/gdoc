@@ -67,46 +67,75 @@ export default function LecturerDashboardPage() {
         </div>
       </section>
 
-      {/* 4 Glass Stat Blocks */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
-          <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Active assignments
-          </span>
-          <span className="font-mono text-[24px] font-semibold tabular-nums">
+      {/* 4 Bento KPI Stat Cards */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Active assignments
+            </span>
+            <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 4h10M3 8h10M3 12h6" strokeLinecap="round" />
+              </svg>
+            </span>
+          </div>
+          <span className="text-[32px] font-bold tracking-tight tabular-nums leading-none">
             {state.assignments.length}
           </span>
         </div>
-        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
-          <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Groups on track
-          </span>
-          <span className="font-mono text-[24px] font-semibold tabular-nums">
-            {onTrackCount} of {totalGroupsCount}
+        <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Groups on track
+            </span>
+            <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-status-done">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 8.5l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </div>
+          <span className="text-[32px] font-bold tracking-tight tabular-nums leading-none">
+            {onTrackCount} <span className="text-[18px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">/ {totalGroupsCount}</span>
           </span>
         </div>
-        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
-          <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Stalled
-          </span>
-          <span className="font-mono text-[24px] font-semibold text-status-overdue tabular-nums">
+        <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Stalled
+            </span>
+            <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-status-overdue">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M8 5v3.5M8 10.8v.2" strokeLinecap="round" />
+              </svg>
+            </span>
+          </div>
+          <span className="text-[32px] font-bold tracking-tight text-status-overdue tabular-nums leading-none">
             {stalledGroups.length}
           </span>
         </div>
-        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
-          <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Open reports
-          </span>
-          <span className="font-mono text-[24px] font-semibold tabular-nums">
+        <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Open reports
+            </span>
+            <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-baton-amber-light dark:text-baton-amber">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 3.5h10v7H6l-3 2.5V3.5z" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </div>
+          <span className="text-[32px] font-bold tracking-tight tabular-nums leading-none">
             {openReports}
           </span>
         </div>
       </section>
 
       {/* Needs attention */}
-      <section className="flex flex-col gap-2">
+      <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
         <h2 className="text-[15px] font-semibold">Needs attention</h2>
-        <div className="overflow-x-auto border-t border-light-border dark:border-dark-border">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -172,15 +201,15 @@ export default function LecturerDashboardPage() {
         </div>
       </section>
 
-      {/* Bottom 2 Columns: Courses + Recent Handovers */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        <section className="flex flex-col gap-2">
+      {/* Bottom 2 Bento Columns: Courses + Recent Handovers */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold">Courses</h2>
-          <ul className="border-t border-light-border dark:border-dark-border">
+          <ul className="divide-y divide-light-border dark:divide-dark-border">
             {state.courses.map((c) => (
               <li
                 key={c.id}
-                className="border-b border-light-border dark:border-dark-border py-3.5 flex items-center justify-between gap-4"
+                className="py-3.5 flex items-center justify-between gap-4"
               >
                 <Link
                   href={`/lecturer/courses?course=${c.id}`}
@@ -208,9 +237,9 @@ export default function LecturerDashboardPage() {
           </ul>
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold">Recent handovers</h2>
-          <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
+          <div className="divide-y divide-light-border dark:divide-dark-border">
             {state.activities.slice(0, 4).map((act) => (
               <div key={act.id} className="py-3 flex items-center justify-between gap-4">
                 <p className="text-[13px]">

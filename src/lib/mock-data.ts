@@ -2,7 +2,7 @@ import { AppState } from "./types";
 
 export const INITIAL_STATE: AppState = {
   currentUserId: "u-raka",
-  theme: "dark",
+  theme: "light",
   lang: "EN",
   users: [
     {
