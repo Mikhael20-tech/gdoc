@@ -37,6 +37,7 @@ export function AppShell({
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [sidebarProfileOpen, setSidebarProfileOpen] = useState(false);
 
   const unreadNotifs = state.notifications.filter((n) => !n.read).length;
   const pendingHandoversCount = state.handovers.filter(
@@ -54,6 +55,7 @@ export function AppShell({
         setSearchOpen(false);
         setNotifOpen(false);
         setUserMenuOpen(false);
+        setSidebarProfileOpen(false);
         setMobileMenuOpen(false);
       }
     };
@@ -459,13 +461,83 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="px-2.5 pt-4 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
-            <span className="text-[12px] text-light-on-surface dark:text-dark-on-surface font-medium">
-              {currentUser.name}
-            </span>
-            <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {currentUser.institution}
-            </span>
+          <div className="relative pt-3 pb-12 lg:pb-10 border-t border-light-border dark:border-dark-border">
+            {sidebarProfileOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  aria-hidden="true"
+                  onClick={() => setSidebarProfileOpen(false)}
+                />
+                <div className="animate-modal-pop absolute left-0 right-0 bottom-full mb-2 rounded-2xl border glass-elevated p-2 z-50">
+                  <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                    {state.lang === "ID" ? "Ganti profil demo" : "Switch profile"}
+                  </div>
+                  {[
+                    { id: "u-raka", label: "Raka Pratama", role: "Student", to: "/student" },
+                    { id: "u-nadia", label: "Nadia Kusuma", role: "Student", to: "/student/handovers" },
+                    { id: "u-sari", label: "Dr. Sari Wulandari", role: "Lecturer", to: "/lecturer" },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        switchUser(p.id);
+                        setSidebarProfileOpen(false);
+                        setMobileMenuOpen(false);
+                        router.push(p.to);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] flex items-center justify-between hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated ${
+                        currentUser.id === p.id
+                          ? "text-baton-amber-light dark:text-baton-amber font-medium"
+                          : "text-light-on-surface dark:text-dark-on-surface"
+                      }`}
+                    >
+                      <span className="flex flex-col">
+                        <span>{p.label}</span>
+                        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {p.role}
+                        </span>
+                      </span>
+                      {currentUser.id === p.id && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-baton-amber shrink-0" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSidebarProfileOpen((v) => !v)}
+              className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-[11px] font-medium inline-flex items-center justify-center shrink-0">
+                  {currentUser.initials}
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[12px] text-light-on-surface dark:text-dark-on-surface font-medium truncate">
+                    {currentUser.name}
+                  </span>
+                  <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {currentUser.institution}
+                  </span>
+                </div>
+              </div>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="shrink-0 text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary"
+              >
+                <path d="M5 6l3-3 3 3M5 10l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
           </div>
         </aside>
 
