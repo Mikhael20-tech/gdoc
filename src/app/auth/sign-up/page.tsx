@@ -8,22 +8,38 @@ import { UserRole } from "@/lib/types";
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { switchUser, showToast } = useApp();
+  const { state, switchUser, showToast } = useApp();
+  const isId = state.lang === "ID";
   const [step, setStep] = useState<1 | 2>(1);
   const [role, setRole] = useState<UserRole>("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("Telkom University Surabaya");
+  const [nameError, setNameError] = useState("");
+  const [emailError, setEmailError] = useState("");
 
   const handleFinish = (e: React.FormEvent) => {
     e.preventDefault();
+    let hasErr = false;
+    if (!name.trim()) {
+      setNameError(isId ? "Nama lengkap wajib diisi." : "Full name is required.");
+      hasErr = true;
+    }
+    if (!email.includes("@") || !email.includes(".")) {
+      setEmailError(
+        isId ? "Masukkan email universitas yang valid." : "Enter a valid university email."
+      );
+      hasErr = true;
+    }
+    if (hasErr) return;
+
     if (role === "lecturer") {
       switchUser("u-sari");
-      showToast(`Welcome, ${name || "Dr. Sari Wulandari"}`);
+      showToast(isId ? `Selamat datang, ${name.trim()}` : `Welcome, ${name.trim()}`);
       router.push("/lecturer");
     } else {
       switchUser("u-raka");
-      showToast(`Welcome, ${name || "Raka Pratama"}`);
+      showToast(isId ? `Selamat datang, ${name.trim()}` : `Welcome, ${name.trim()}`);
       router.push("/student");
     }
   };
@@ -93,28 +109,50 @@ export default function SignUpPage() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleFinish} className="flex flex-col gap-4">
+            <form onSubmit={handleFinish} noValidate className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Full name</label>
+                <label className="text-[13px] font-medium">
+                  {isId ? "Nama lengkap" : "Full name"}
+                </label>
                 <input
-                  required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (nameError) setNameError("");
+                  }}
                   placeholder={role === "lecturer" ? "Dr. Sari Wulandari" : "Raka Pratama"}
-                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                  className={`h-9 px-3 rounded-lg border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none ${
+                    nameError
+                      ? "border-status-overdue"
+                      : "border-light-border dark:border-dark-border"
+                  }`}
                 />
+                {nameError && (
+                  <span className="text-[12px] text-status-overdue">{nameError}</span>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">University email</label>
+                <label className="text-[13px] font-medium">
+                  {isId ? "Email universitas" : "University email"}
+                </label>
                 <input
-                  required
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError("");
+                  }}
                   placeholder="name@telkomuniversity.ac.id"
-                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                  className={`h-9 px-3 rounded-lg border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none ${
+                    emailError
+                      ? "border-status-overdue"
+                      : "border-light-border dark:border-dark-border"
+                  }`}
                 />
+                {emailError && (
+                  <span className="text-[12px] text-status-overdue">{emailError}</span>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">

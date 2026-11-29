@@ -133,7 +133,7 @@ export default function StudentCoursesPage() {
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Try <span className="font-mono">SE26K9</span> for Software Engineering.
             </p>
-            <form onSubmit={handleJoin} className="flex flex-col gap-3">
+            <form onSubmit={handleJoin} noValidate className="flex flex-col gap-3">
               <input
                 autoFocus
                 value={code}
