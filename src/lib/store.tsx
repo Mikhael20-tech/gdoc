@@ -59,6 +59,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [themeTransition, setThemeTransition] = useState<{
+    id: number;
+    to: ThemeMode;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -104,14 +108,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const currentUser =
     state.users.find((u) => u.id === state.currentUserId) ?? state.users[0];
 
+  const triggerThemeTransition = (nextTheme: ThemeMode) => {
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+    const id = Date.now();
+    setThemeTransition({ id, to: nextTheme });
+    window.setTimeout(() => {
+      root.classList.remove("theme-transitioning");
+      setThemeTransition((prev) => (prev?.id === id ? null : prev));
+    }, 740);
+  };
+
   const setTheme = (theme: ThemeMode) => {
+    if (theme === state.theme) return;
+    triggerThemeTransition(theme);
     setState((prev) => ({ ...prev, theme }));
   };
 
   const toggleTheme = () => {
+    const nextTheme: ThemeMode = state.theme === "dark" ? "light" : "dark";
+    triggerThemeTransition(nextTheme);
     setState((prev) => ({
       ...prev,
-      theme: prev.theme === "dark" ? "light" : "dark",
+      theme: nextTheme,
     }));
   };
 
@@ -595,6 +614,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+      {themeTransition && (
+        <div
+          key={themeTransition.id}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden animate-sunrise-horizon"
+        >
+          {/* Horizon Glow */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-[42vh]"
+            style={{
+              background:
+                themeTransition.to === "light"
+                  ? "radial-gradient(ellipse 80% 70% at 50% 100%, rgba(251, 191, 36, 0.34), rgba(232, 163, 61, 0.14) 55%, transparent 80%)"
+                  : "radial-gradient(ellipse 80% 70% at 50% 100%, rgba(232, 163, 61, 0.24), rgba(99, 102, 241, 0.18) 55%, transparent 82%)",
+            }}
+          />
+          {/* Rising Sun / Setting Sun Disc */}
+          <div
+            className={`absolute bottom-6 left-1/2 w-28 h-28 rounded-full blur-md ${
+              themeTransition.to === "light" ? "animate-sun-rise" : "animate-sun-set"
+            }`}
+            style={{
+              background:
+                themeTransition.to === "light"
+                  ? "radial-gradient(circle, rgba(254, 240, 138, 0.9) 0%, rgba(245, 158, 11, 0.55) 55%, transparent 75%)"
+                  : "radial-gradient(circle, rgba(251, 146, 60, 0.75) 0%, rgba(139, 92, 246, 0.4) 55%, transparent 75%)",
+            }}
+          />
+        </div>
+      )}
       {toast && (
         <div
           role="status"

@@ -273,6 +273,91 @@
   animation: orbFloat 14s ease-in-out infinite;
 }
 
+/* Sunrise & Sunset Theme Transition */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning .bento-card,
+html.theme-transitioning .glass,
+html.theme-transitioning .glass-elevated,
+html.theme-transitioning header,
+html.theme-transitioning aside {
+  transition:
+    background-color 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 380ms ease,
+    border-color 420ms ease,
+    box-shadow 450ms ease !important;
+}
+
+@keyframes sunriseHorizon {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sunRiseArc {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 64px) scale(0.75);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1.2);
+  }
+}
+
+@keyframes sunSetArc {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -28px) scale(1.05);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, 6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 72px) scale(0.72);
+  }
+}
+
+@keyframes iconSpinIn {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.animate-sunrise-horizon {
+  animation: sunriseHorizon 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sun-rise {
+  animation: sunRiseArc 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sun-set {
+  animation: sunSetArc 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-icon-in {
+  animation: iconSpinIn 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-tab-enter,
@@ -282,7 +367,11 @@
   .animate-backdrop-fade,
   .animate-toast-slide,
   .animate-baton-pulse,
-  .animate-orb-float {
+  .animate-orb-float,
+  .animate-sunrise-horizon,
+  .animate-sun-rise,
+  .animate-sun-set,
+  .animate-icon-in {
     animation: none !important;
   }
   button:not(:disabled):active {
