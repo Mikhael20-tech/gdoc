@@ -1,0 +1,279 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
+import { BatonChain } from "@/components/BatonChain";
+import { StatusDot } from "@/components/StatusDot";
+import { useApp } from "@/lib/store";
+
+export default function StudentDashboardPage() {
+  const { state, currentUser, joinCourse, remindMember } = useApp();
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [joinError, setJoinError] = useState("");
+
+  const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
+  const heldCount = orionSubtasks.filter(
+    (s) => s.holderId === currentUser.id && s.status === "holding"
+  ).length;
+  const pendingHandover = orionSubtasks.find(
+    (s) => s.status === "handover_pending"
+  );
+  const overdueCount = orionSubtasks.filter((s) => s.status === "overdue").length;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setJoinOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = joinCourse(joinCode);
+    if (!res.ok) {
+      setJoinError(res.error ?? "Invalid code");
+      return;
+    }
+    setJoinError("");
+    setJoinCode("");
+    setJoinOpen(false);
+  };
+
+  return (
+    <AppShell breadcrumb={state.lang === "ID" ? "Beranda" : "Dashboard"}>
+      {/* Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-light-border dark:border-dark-border">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[24px] font-semibold tracking-tight">
+            {state.lang === "ID" ? "Beranda" : "Dashboard"}
+          </h1>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {state.lang === "ID" ? "Kamis, 5 Des 2026" : "Thursday, 5 Dec 2026"}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setJoinOpen(true)}
+          className="min-h-[36px] px-4 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated self-start sm:self-auto"
+        >
+          {state.lang === "ID" ? "Gabung mata kuliah" : "Join a course"}
+        </button>
+      </section>
+
+      {/* One-line summary */}
+      <p className="text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        You hold {heldCount} {heldCount === 1 ? "baton" : "batons"} ·{" "}
+        {pendingHandover
+          ? `1 handover waiting for ${pendingHandover.pendingToName?.split(" ")[0]}`
+          : "0 pending handovers"}{" "}
+        · {overdueCount} overdue {overdueCount === 1 ? "task" : "tasks"} in your groups.
+      </p>
+
+      {/* Two-column layout */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-8 items-start">
+        <div className="flex flex-col gap-8 min-w-0">
+          {/* Your baton */}
+          <section className="flex flex-col gap-4">
+            <h2 className="text-[15px] font-semibold">
+              {state.lang === "ID" ? "Estafet Anda" : "Your baton"}
+            </h2>
+
+            <div className="border-t border-b border-light-border dark:border-dark-border py-4 flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[14px] font-medium">
+                    {pendingHandover
+                      ? `${pendingHandover.title} — Team Orion · Database Systems`
+                      : "Final Project: Campus Library System — Team Orion"}
+                  </span>
+                  {pendingHandover ? (
+                    <StatusDot
+                      status="handover_pending"
+                      customLabel={`Handover pending — waiting for ${pendingHandover.pendingToName?.split(" ")[0]} (${pendingHandover.updatedAt})`}
+                    />
+                  ) : (
+                    <StatusDot status="holding" lang={state.lang} />
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href="/student/workspace"
+                    className="min-h-[32px] px-3 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  >
+                    Open workspace
+                  </Link>
+                  {pendingHandover?.pendingToName && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        remindMember(
+                          pendingHandover.pendingToName!,
+                          pendingHandover.title
+                        )
+                      }
+                      className="min-h-[32px] px-3 inline-flex items-center rounded-lg text-[13px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                    >
+                      Remind {pendingHandover.pendingToName.split(" ")[0]}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <BatonChain subtasks={orionSubtasks} />
+            </div>
+          </section>
+
+          {/* Groups Table */}
+          <section className="flex flex-col gap-2">
+            <h2 className="text-[15px] font-semibold">
+              {state.lang === "ID" ? "Kelompok" : "Groups"}
+            </h2>
+            <div className="overflow-x-auto border-t border-light-border dark:border-dark-border">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <th className="font-normal pr-4">Group</th>
+                    <th className="font-normal pr-4">Course</th>
+                    <th className="font-normal pr-4">Assignment</th>
+                    <th className="font-normal pr-4 text-right">Progress</th>
+                    <th className="font-normal text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.groups
+                    .filter((g) => g.id === "g-orion")
+                    .map((g) => (
+                      <tr
+                        key={g.id}
+                        className="border-b border-light-border dark:border-dark-border h-11 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                      >
+                        <td className="pr-4 text-[13px] font-medium">{g.name}</td>
+                        <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {g.courseCode}
+                        </td>
+                        <td className="pr-4 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {g.assignmentTitle}
+                        </td>
+                        <td className="pr-4 font-mono text-[12px] text-right tabular-nums">
+                          {Math.round(
+                            (orionSubtasks.filter((s) => s.status === "done").length /
+                              orionSubtasks.length) *
+                              100
+                          )}
+                          %
+                        </td>
+                        <td className="text-right">
+                          <Link
+                            href="/student/workspace"
+                            className="text-[13px] font-medium hover:underline"
+                          >
+                            Open
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        {/* Activity Column */}
+        <aside className="flex flex-col gap-3">
+          <h2 className="text-[15px] font-semibold">Activity</h2>
+          <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
+            {state.activities.slice(0, 6).map((act) => (
+              <div key={act.id} className="py-3 flex flex-col gap-0.5">
+                <p className="text-[13px]">
+                  <span className="font-medium">{act.actorName}</span>{" "}
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {act.action}
+                  </span>{" "}
+                  <span>{act.target}</span>
+                </p>
+                <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                  {act.groupName} · {act.timestamp}
+                </span>
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
+
+      {/* Join Course Modal */}
+      {joinOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          onClick={() => setJoinOpen(false)}
+        >
+          <div
+            className="w-full max-w-[440px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold">Join a course</h2>
+              <button
+                type="button"
+                onClick={() => setJoinOpen(false)}
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Enter the 6-character code from your lecturer (try{" "}
+              <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
+                DB24X7
+              </span>{" "}
+              or{" "}
+              <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
+                SE26K9
+              </span>
+              ).
+            </p>
+            <form onSubmit={handleJoin} className="flex flex-col gap-3">
+              <input
+                autoFocus
+                value={joinCode}
+                onChange={(e) => {
+                  setJoinCode(e.target.value);
+                  if (joinError) setJoinError("");
+                }}
+                placeholder="e.g. SE26K9"
+                className={`h-9 px-3 rounded-lg border font-mono text-[14px] uppercase bg-light-background dark:bg-dark-background focus:outline-none ${
+                  joinError
+                    ? "border-status-overdue"
+                    : "border-light-border dark:border-dark-border"
+                }`}
+              />
+              {joinError && (
+                <span className="text-[12px] text-status-overdue">{joinError}</span>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setJoinOpen(false)}
+                  className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                >
+                  Join course
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}
+

@@ -1,0 +1,155 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useApp } from "@/lib/store";
+import { UserRole } from "@/lib/types";
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const { switchUser, showToast } = useApp();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [role, setRole] = useState<UserRole>("student");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [institution, setInstitution] = useState("Telkom University Surabaya");
+
+  const handleFinish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (role === "lecturer") {
+      switchUser("u-sari");
+      showToast(`Welcome, ${name || "Dr. Sari Wulandari"}`);
+      router.push("/lecturer");
+    } else {
+      switchUser("u-raka");
+      showToast(`Welcome, ${name || "Raka Pratama"}`);
+      router.push("/student");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-light-background dark:bg-dark-background">
+      <div className="w-full max-w-[440px] flex flex-col gap-6">
+        <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
+            <circle cx="12" cy="4" r="1.5" fill="currentColor" stroke="none" />
+          </svg>
+          <span>AcademiaFlow</span>
+        </Link>
+
+        <div className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <h1 className="text-[20px] font-semibold tracking-tight">
+              {step === 1 ? "Choose your role" : "Your details"}
+            </h1>
+            <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Step {step} of 2
+            </span>
+          </div>
+
+          {step === 1 ? (
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setRole("student")}
+                className={`p-4 rounded-lg border text-left flex flex-col gap-1 ${
+                  role === "student"
+                    ? "border-baton-amber bg-light-surface-elevated dark:bg-dark-surface-elevated"
+                    : "border-light-border dark:border-dark-border"
+                }`}
+              >
+                <span className="text-[14px] font-medium">Student</span>
+                <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Join courses, hold sub-task batons, hand over work with evidence.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRole("lecturer")}
+                className={`p-4 rounded-lg border text-left flex flex-col gap-1 ${
+                  role === "lecturer"
+                    ? "border-baton-amber bg-light-surface-elevated dark:bg-dark-surface-elevated"
+                    : "border-light-border dark:border-dark-border"
+                }`}
+              >
+                <span className="text-[14px] font-medium">Lecturer</span>
+                <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Create courses, publish relay assignments, monitor group health.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="mt-2 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+              >
+                Continue
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleFinish} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">Full name</label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={role === "lecturer" ? "Dr. Sari Wulandari" : "Raka Pratama"}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">University email</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@telkomuniversity.ac.id"
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">University / Institution</label>
+                <input
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+                >
+                  Create account
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <p className="text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Already have an account?{" "}
+          <Link href="/auth/sign-in" className="text-light-on-surface dark:text-dark-on-surface underline">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+

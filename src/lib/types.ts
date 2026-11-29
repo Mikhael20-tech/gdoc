@@ -1,0 +1,157 @@
+export type UserRole = "student" | "lecturer";
+
+export type ThemeMode = "dark" | "light";
+export type Language = "EN" | "ID";
+
+export type SubtaskStatus =
+  | "waiting"
+  | "holding"
+  | "handover_pending"
+  | "done"
+  | "returned"
+  | "overdue";
+
+export interface User {
+  id: string;
+  name: string;
+  initials: string;
+  email: string;
+  role: UserRole;
+  institution: string;
+  studentId?: string;
+}
+
+export interface Course {
+  id: string;
+  code: string;
+  section: string;
+  title: string;
+  joinCode: string;
+  lecturerId: string;
+  lecturerName: string;
+  studentCount: number;
+  groupCount: number;
+  enrolledStudentIds: string[];
+}
+
+export interface GroupMember {
+  id: string;
+  name: string;
+  initials: string;
+  roleLabel: string;
+  contributionPct: number;
+  handoversCompleted: number;
+  avgHoldHours: number;
+}
+
+export interface Subtask {
+  id: string;
+  order: number;
+  title: string;
+  description: string;
+  groupId: string;
+  holderId: string;
+  holderName: string;
+  pendingToId?: string;
+  pendingToName?: string;
+  status: SubtaskStatus;
+  dueDate: string;
+  updatedAt: string;
+  evidenceUrl?: string;
+  evidenceLabel?: string;
+  handoverNote?: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  courseId: string;
+  courseCode: string;
+  assignmentId: string;
+  assignmentTitle: string;
+  members: GroupMember[];
+  progressPct: number;
+  health: "on_track" | "stalled" | "overdue";
+  issueSummary?: string;
+  issueSince?: string;
+}
+
+export interface Assignment {
+  id: string;
+  courseId: string;
+  courseCode: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  requireEvidence: boolean;
+  autoRemindOverdue: boolean;
+  maxHoldDays: number;
+  groupCount: number;
+}
+
+export interface HandoverItem {
+  id: string;
+  subtaskId: string;
+  subtaskTitle: string;
+  groupId: string;
+  groupName: string;
+  courseCode: string;
+  fromId: string;
+  fromName: string;
+  toId: string;
+  toName: string;
+  note: string;
+  evidenceUrl?: string;
+  evidenceLabel?: string;
+  sentAt: string;
+  status: "pending" | "accepted" | "returned";
+  returnReason?: string;
+}
+
+export interface ActivityEvent {
+  id: string;
+  groupId: string;
+  groupName: string;
+  actorName: string;
+  action: string;
+  target: string;
+  timestamp: string;
+  type: "handover" | "accept" | "return" | "overdue" | "remind" | "report" | "course";
+}
+
+export interface InactiveReport {
+  id: string;
+  groupId: string;
+  groupName: string;
+  courseCode: string;
+  reporterName: string;
+  targetMemberName: string;
+  reason: string;
+  createdAt: string;
+  status: "open" | "resolved";
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  timestamp: string;
+  read: boolean;
+  href?: string;
+}
+
+export interface AppState {
+  currentUserId: string;
+  theme: ThemeMode;
+  lang: Language;
+  users: User[];
+  courses: Course[];
+  assignments: Assignment[];
+  groups: Group[];
+  subtasks: Subtask[];
+  handovers: HandoverItem[];
+  activities: ActivityEvent[];
+  reports: InactiveReport[];
+  notifications: NotificationItem[];
+}
+
