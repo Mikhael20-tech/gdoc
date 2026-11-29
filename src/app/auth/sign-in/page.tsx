@@ -33,8 +33,11 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-light-background dark:bg-dark-background">
-      <div className="w-full max-w-[400px] flex flex-col gap-6">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 relative bg-light-background dark:bg-dark-background overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+        <div className="animate-orb-float absolute top-1/4 left-1/3 w-[380px] h-[380px] rounded-full bg-baton-amber/14 blur-[120px]" />
+      </div>
+      <div className="animate-fade-up w-full max-w-[400px] flex flex-col gap-6">
         <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
@@ -43,7 +46,7 @@ export default function SignInPage() {
           <span>AcademiaFlow</span>
         </Link>
 
-        <div className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-5">
+        <div className="rounded-2xl border glass-elevated p-6 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h1 className="text-[20px] font-semibold tracking-tight">Sign in</h1>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">

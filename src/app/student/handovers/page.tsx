@@ -38,7 +38,7 @@ export default function IncomingHandoversPage() {
       </section>
 
       {pending.length === 0 ? (
-        <div className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-8 text-center flex flex-col items-center gap-2">
+        <div className="glass rounded-2xl border p-8 text-center flex flex-col items-center gap-2">
           <span className="text-[14px] font-medium">No pending handovers for you</span>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             No batons are currently waiting for {currentUser.name.split(" ")[0]}&apos;s acceptance.
@@ -46,10 +46,11 @@ export default function IncomingHandoversPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {pending.map((ho) => (
+          {pending.map((ho, idx) => (
             <div
               key={ho.id}
-              className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex flex-col gap-4"
+              style={{ animationDelay: `${idx * 60}ms` }}
+              className="animate-fade-up glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">

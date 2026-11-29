@@ -82,7 +82,7 @@ export default function StudentDashboardPage() {
               {state.lang === "ID" ? "Estafet Anda" : "Your baton"}
             </h2>
 
-            <div className="border-t border-b border-light-border dark:border-dark-border py-4 flex flex-col gap-4">
+            <div className="glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-[14px] font-medium">
@@ -208,11 +208,11 @@ export default function StudentDashboardPage() {
       {/* Join Course Modal */}
       {joinOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setJoinOpen(false)}
         >
           <div
-            className="w-full max-w-[440px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[440px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

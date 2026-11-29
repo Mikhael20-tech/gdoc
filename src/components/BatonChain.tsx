@@ -35,12 +35,13 @@ export function BatonChain({
             key={st.id}
             type="button"
             onClick={() => onSelectSubtask?.(st)}
-            className="flex flex-col gap-1.5 text-left group focus-visible:outline-none"
+            style={{ animationDelay: `${idx * 55}ms` }}
+            className="animate-fade-up flex flex-col gap-1.5 text-left group focus-visible:outline-none"
           >
             <div className="flex items-center w-full">
               {st.status === "done" ? (
                 <span
-                  className="w-3 h-3 rounded-full bg-status-done inline-flex items-center justify-center shrink-0"
+                  className="w-3.5 h-3.5 rounded-full bg-status-done inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-125"
                   aria-hidden="true"
                 >
                   <svg
@@ -60,22 +61,22 @@ export function BatonChain({
                 </span>
               ) : st.status === "holding" || st.status === "handover_pending" ? (
                 <span
-                  className="w-3 h-3 rounded-full bg-baton-amber shrink-0"
+                  className="w-3.5 h-3.5 rounded-full bg-baton-amber shrink-0 animate-baton-pulse transition-transform duration-200 group-hover:scale-125"
                   aria-hidden="true"
                 />
               ) : st.status === "overdue" ? (
                 <span
-                  className="w-3 h-3 rounded-full border border-status-overdue shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border-2 border-status-overdue shrink-0 transition-transform duration-200 group-hover:scale-125"
                   aria-hidden="true"
                 />
               ) : st.status === "returned" ? (
                 <span
-                  className="w-3 h-3 rounded-full border border-status-returned shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border-2 border-status-returned shrink-0 transition-transform duration-200 group-hover:scale-125"
                   aria-hidden="true"
                 />
               ) : (
                 <span
-                  className="w-3 h-3 rounded-full border border-light-border dark:border-dark-border shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border border-light-border dark:border-dark-border shrink-0 transition-transform duration-200 group-hover:scale-125"
                   aria-hidden="true"
                 />
               )}

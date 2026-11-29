@@ -61,7 +61,7 @@ export default function StudentCoursesPage() {
           return (
             <div
               key={course.id}
-              className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex flex-col gap-4"
+              className="glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-light-border dark:border-dark-border">
                 <div className="flex flex-col gap-0.5">
@@ -111,11 +111,11 @@ export default function StudentCoursesPage() {
 
       {joinOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setJoinOpen(false)}
         >
           <div
-            className="w-full max-w-[440px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[440px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-[16px] font-semibold">Join a course</h2>

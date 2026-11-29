@@ -17,9 +17,18 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background">
+    <div className="min-h-screen flex flex-col relative bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background overflow-x-hidden">
+      {/* Ambient Apple-style Background Glow */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="animate-orb-float absolute -top-32 left-1/4 w-[500px] h-[500px] rounded-full bg-baton-amber/15 dark:bg-baton-amber/12 blur-[130px]" />
+        <div
+          className="animate-orb-float absolute top-1/2 -right-24 w-[420px] h-[420px] rounded-full bg-status-returned/12 dark:bg-status-returned/14 blur-[130px]"
+          style={{ animationDelay: "-5s" }}
+        />
+      </div>
+
       {/* Top Bar */}
-      <header className="h-[52px] border-b border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface px-3 sm:px-8 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 h-[52px] border-b glass px-3 sm:px-8 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
             <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
@@ -75,7 +84,7 @@ export default function LandingPage() {
 
       {/* Hero */}
       <main className="flex-1 max-w-[1040px] mx-auto w-full px-4 sm:px-8 py-14 flex flex-col gap-12">
-        <section className="flex flex-col gap-5 max-w-[680px]">
+        <section className="animate-fade-up flex flex-col gap-5 max-w-[680px]">
           <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
             Telkom University Surabaya · IF2240 Demo
           </span>
@@ -115,7 +124,10 @@ export default function LandingPage() {
         </section>
 
         {/* Live Relay Preview */}
-        <section className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-5">
+        <section
+          className="animate-fade-up glass glass-card-hover rounded-2xl border p-6 flex flex-col gap-5"
+          style={{ animationDelay: "90ms" }}
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-light-border dark:border-dark-border">
             <div className="flex flex-col gap-0.5">
               <span className="text-[14px] font-semibold">

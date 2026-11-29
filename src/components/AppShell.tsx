@@ -175,9 +175,21 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Subtle Apple-style Ambient Canvas Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="animate-orb-float absolute -top-28 -left-24 w-[420px] h-[420px] rounded-full bg-baton-amber/12 dark:bg-baton-amber/10 blur-[110px]" />
+        <div
+          className="animate-orb-float absolute top-1/3 -right-32 w-[380px] h-[380px] rounded-full bg-status-returned/10 dark:bg-status-returned/12 blur-[120px]"
+          style={{ animationDelay: "-6s" }}
+        />
+      </div>
+
       {/* Top Bar (52px) */}
-      <header className="sticky top-0 z-30 h-[52px] bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-4 lg:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-[52px] glass border-b px-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -291,7 +303,7 @@ export function AppShell({
                   aria-hidden="true"
                   onClick={() => setUserMenuOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-60 rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-2 z-50">
+                <div className="animate-modal-pop absolute right-0 mt-2 w-64 rounded-2xl border glass-elevated p-2 z-50">
                 <div className="px-2.5 py-2 border-b border-light-border dark:border-dark-border">
                   <div className="text-[13px] font-medium text-light-on-surface dark:text-dark-on-surface">
                     {currentUser.name}
@@ -350,7 +362,7 @@ export function AppShell({
       <div className="flex flex-1">
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 top-[52px] z-30 bg-black/40 lg:hidden"
+            className="animate-backdrop-fade fixed inset-0 top-[52px] z-30 bg-black/40 backdrop-blur-xs lg:hidden"
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -359,8 +371,10 @@ export function AppShell({
         <aside
           aria-label="Primary navigation"
           className={`${
-            mobileMenuOpen ? "fixed inset-y-[52px] left-0 z-40 flex" : "hidden lg:flex"
-          } flex-col justify-between w-[232px] shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border py-4 px-2`}
+            mobileMenuOpen
+              ? "animate-drawer-left fixed inset-y-[52px] left-0 z-40 flex glass-elevated"
+              : "hidden lg:flex glass"
+          } flex-col justify-between w-[232px] shrink-0 border-r py-4 px-2`}
         >
           <div className="flex flex-col gap-4">
             <nav className="flex flex-col gap-1">
@@ -456,7 +470,7 @@ export function AppShell({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 max-w-[1160px] mx-auto w-full flex flex-col gap-6">
+        <main className="animate-fade-up flex-1 min-w-0 px-4 sm:px-8 py-6 max-w-[1160px] mx-auto w-full flex flex-col gap-6">
           {children}
         </main>
       </div>
@@ -464,11 +478,11 @@ export function AppShell({
       {/* Notifications Right Drawer */}
       {notifOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
           onClick={() => setNotifOpen(false)}
         >
           <div
-            className="w-full max-w-[380px] h-full bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border flex flex-col"
+            className="animate-drawer-right w-full max-w-[380px] h-full glass-elevated border-l flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-[52px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between">
@@ -534,11 +548,11 @@ export function AppShell({
       {/* Command Search Modal (⌘K) */}
       {searchOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setSearchOpen(false)}
         >
           <div
-            className="w-full max-w-[480px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden"
+            className="animate-modal-pop w-full max-w-[480px] rounded-2xl border glass-elevated overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-light-border dark:border-dark-border flex items-center gap-2">

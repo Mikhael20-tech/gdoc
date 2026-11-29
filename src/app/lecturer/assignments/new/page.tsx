@@ -74,7 +74,7 @@ export default function NewGroupAssignmentPage() {
         </div>
       </section>
 
-      <div className="max-w-[640px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-5">
+      <div className="max-w-[640px] rounded-2xl border glass p-6 flex flex-col gap-5">
         {step === 1 && (
           <>
             <div className="flex flex-col gap-1.5">

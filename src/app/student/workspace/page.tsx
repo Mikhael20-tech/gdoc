@@ -135,7 +135,7 @@ export default function GroupWorkspacePage() {
       </section>
 
       {/* Baton Chain Overview */}
-      <section className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex flex-col gap-3">
+      <section className="glass glass-card-hover rounded-2xl border p-5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-medium">Relay chain</span>
           <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -311,11 +311,11 @@ export default function GroupWorkspacePage() {
       {/* Sub-task Detail Drawer */}
       {selectedSubtask && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
           onClick={() => setSelectedSubtaskId(null)}
         >
           <div
-            className="w-full max-w-[440px] h-full bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border p-6 flex flex-col gap-5 overflow-y-auto"
+            className="animate-drawer-right w-full max-w-[440px] h-full glass-elevated border-l p-6 flex flex-col gap-5 overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 pb-4 border-b border-light-border dark:border-dark-border">
@@ -416,11 +416,11 @@ export default function GroupWorkspacePage() {
       {/* Hand Over Baton Modal */}
       {handoverOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setHandoverOpen(false)}
         >
           <div
-            className="w-full max-w-[480px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[480px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -519,11 +519,11 @@ export default function GroupWorkspacePage() {
       {/* Report Inactive Member Drawer */}
       {reportOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
           onClick={() => setReportOpen(false)}
         >
           <div
-            className="w-full max-w-[420px] h-full bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border p-6 flex flex-col gap-5"
+            className="animate-drawer-right w-full max-w-[420px] h-full glass-elevated border-l p-6 flex flex-col gap-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">

@@ -225,11 +225,11 @@ function LecturerCoursesContent() {
       {/* Group Detail Drawer (Lecturer View) */}
       {selectedGroup && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
           onClick={() => setSelectedGroup(null)}
         >
           <div
-            className="w-full max-w-[520px] h-full bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border p-6 flex flex-col gap-5 overflow-y-auto"
+            className="animate-drawer-right w-full max-w-[520px] h-full glass-elevated border-l p-6 flex flex-col gap-5 overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between pb-4 border-b border-light-border dark:border-dark-border">
@@ -305,11 +305,11 @@ function LecturerCoursesContent() {
       {/* Export Preview Modal (PDF) */}
       {pdfOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setPdfOpen(false)}
         >
           <div
-            className="w-full max-w-[560px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[560px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

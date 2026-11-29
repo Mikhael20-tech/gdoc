@@ -55,9 +55,15 @@ export function StatusDot({
 }) {
   const meta = STATUS_META[status];
   const label = customLabel ?? (lang === "ID" ? meta.labelId : meta.labelEn);
+  const isPulsing = status === "holding" || status === "handover_pending";
   return (
     <span className={`inline-flex items-center gap-2 text-[13px] ${meta.textClass}`}>
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dotClass}`} aria-hidden="true" />
+      <span
+        className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dotClass} ${
+          isPulsing ? "animate-baton-pulse" : ""
+        }`}
+        aria-hidden="true"
+      />
       <span>{label}</span>
     </span>
   );

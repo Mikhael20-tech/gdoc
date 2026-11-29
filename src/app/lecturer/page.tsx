@@ -67,9 +67,9 @@ export default function LecturerDashboardPage() {
         </div>
       </section>
 
-      {/* 4 Hairline Stat Blocks */}
-      <section className="grid grid-cols-2 md:grid-cols-4 border-t border-b border-light-border dark:border-dark-border divide-y md:divide-y-0 md:divide-x divide-light-border dark:divide-dark-border">
-        <div className="py-4 md:pr-6 flex flex-col gap-1">
+      {/* 4 Glass Stat Blocks */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Active assignments
           </span>
@@ -77,7 +77,7 @@ export default function LecturerDashboardPage() {
             {state.assignments.length}
           </span>
         </div>
-        <div className="py-4 md:px-6 flex flex-col gap-1">
+        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Groups on track
           </span>
@@ -85,7 +85,7 @@ export default function LecturerDashboardPage() {
             {onTrackCount} of {totalGroupsCount}
           </span>
         </div>
-        <div className="py-4 md:px-6 flex flex-col gap-1">
+        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Stalled
           </span>
@@ -93,7 +93,7 @@ export default function LecturerDashboardPage() {
             {stalledGroups.length}
           </span>
         </div>
-        <div className="py-4 md:pl-6 flex flex-col gap-1">
+        <div className="glass glass-card-hover rounded-2xl border p-4 flex flex-col gap-1">
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Open reports
           </span>
@@ -223,11 +223,11 @@ export default function LecturerDashboardPage() {
       {/* Create Course Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
           onClick={() => setCreateOpen(false)}
         >
           <div
-            className="w-full max-w-[460px] rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[460px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

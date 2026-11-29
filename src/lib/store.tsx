@@ -598,10 +598,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-5 z-50 px-3.5 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface-elevated text-[13px] text-light-on-surface dark:text-dark-on-surface flex items-center gap-2 transition-all duration-180"
+          className="animate-toast-slide fixed bottom-5 left-5 z-50 px-4 py-2.5 rounded-2xl border glass-elevated text-[13px] text-light-on-surface dark:text-dark-on-surface flex items-center gap-2.5"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-baton-amber shrink-0" />
-          <span>{toast.text}</span>
+          <span className="w-2 h-2 rounded-full bg-baton-amber shrink-0 animate-baton-pulse" />
+          <span className="font-medium">{toast.text}</span>
         </div>
       )}
     </AppContext.Provider>
