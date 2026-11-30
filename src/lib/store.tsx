@@ -59,9 +59,19 @@ interface AppContextValue {
     section: string;
     semester?: string;
   }) => Course;
+  updateCourse: (
+    courseId: string,
+    updates: { title: string; code: string; section: string; semester?: string }
+  ) => void;
   deleteCourse: (courseId: string) => void;
   createAssignment: (input: Omit<Assignment, "id" | "groupCount">) => Assignment;
+  updateAssignment: (
+    assignmentId: string,
+    updates: { title: string; description: string; dueDate: string }
+  ) => void;
   deleteAssignment: (assignmentId: string) => void;
+  deleteGroup: (groupId: string) => void;
+  removeStudentFromCourse: (courseId: string, studentId: string) => void;
   handoverBaton: (input: {
     subtaskId: string;
     toMemberId: string;
@@ -73,6 +83,7 @@ interface AppContextValue {
   returnHandover: (handoverId: string, reason: string) => void;
   submitToLecturer: (subtaskId: string) => void;
   addSubtaskEvidence: (subtaskId: string, label: string, url: string) => void;
+  deleteSubtaskEvidence: (subtaskId: string, evidenceId: string) => void;
   reassignSubtask: (subtaskId: string, newMemberId: string, newDueDate?: string) => void;
   remindMember: (targetName: string, context: string, targetUserId?: string) => void;
   submitInactiveReport: (input: {
@@ -170,6 +181,7 @@ function reconcileCourseGroups(base: AppState): { nextState: AppState; changed: 
     const course = base.courses.find((c) => c.id === assignment.courseId);
     if (!course) continue;
     const enrolledUsers = (course.enrolledStudentIds ?? [])
+      .filter((id) => !(assignment.excludedStudentIds ?? []).includes(id))
       .map((id) => base.users.find((u) => u.id === id))
       .filter((u): u is User => Boolean(u));
     if (enrolledUsers.length === 0) continue;
@@ -638,6 +650,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       courses: baseState.courses.map((c) =>
         c.id === found.id ? updatedCourse : c
       ),
+      assignments: baseState.assignments.map((a) =>
+        a.courseId === found.id && a.excludedStudentIds?.includes(currentUser.id)
+          ? {
+              ...a,
+              excludedStudentIds: a.excludedStudentIds.filter(
+                (id) => id !== currentUser.id
+              ),
+            }
+          : a
+      ),
       activities: [
         {
           id: `act-${Date.now()}`,
@@ -758,24 +780,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newCourse;
   };
 
-  const deleteCourse = (courseId: string) => {
-    const removedGroupIds = new Set(
-      state.groups.filter((g) => g.courseId === courseId).map((g) => g.id)
-    );
-    const applyRemoval = (s: AppState): AppState => ({
-      ...s,
-      courses: s.courses.filter((c) => c.id !== courseId),
-      assignments: s.assignments.filter((a) => a.courseId !== courseId),
-      groups: s.groups.filter((g) => g.courseId !== courseId),
-      subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
-      handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
-      reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
-    });
-
+  const applyAndSyncMutation = (transform: (s: AppState) => AppState) => {
     if (supabase) {
       skipNextRemotePush.current = true;
     }
-    setState((prev) => applyRemoval(prev));
+    setState((prev) => transform(prev));
 
     if (supabase) {
       const sb = supabase;
@@ -787,11 +796,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .eq("id", SUPABASE_ROW_ID)
             .maybeSingle();
           const remote = (data?.payload as AppState | undefined) ?? state;
-          const nextPayload = applyRemoval(remote);
+          const nextPayload = transform(remote);
+          const nextTs = new Date().toISOString();
+          lastRemoteUpdatedAtRef.current = nextTs;
           await sb.from("af_app_state").upsert({
             id: SUPABASE_ROW_ID,
             payload: nextPayload,
-            updated_at: new Date().toISOString(),
+            updated_at: nextTs,
           });
           setDbStatus("connected");
         } catch {
@@ -799,6 +810,67 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       })();
     }
+  };
+
+  const updateCourse = (
+    courseId: string,
+    updates: { title: string; code: string; section: string; semester?: string }
+  ) => {
+    const cleanTitle = updates.title.trim();
+    const cleanCode = updates.code.trim().toUpperCase();
+    const cleanSection = updates.section.trim().toUpperCase() || "TI-08-01";
+    const cleanSemester = updates.semester?.trim() || "Ganjil 2026/2027";
+    if (!cleanTitle || !cleanCode) return;
+
+    applyAndSyncMutation((s) => {
+      const courseGroupIds = new Set(
+        s.groups.filter((g) => g.courseId === courseId).map((g) => g.id)
+      );
+      return {
+        ...s,
+        courses: s.courses.map((c) =>
+          c.id === courseId
+            ? {
+                ...c,
+                title: cleanTitle,
+                code: cleanCode,
+                section: cleanSection,
+                semester: cleanSemester,
+              }
+            : c
+        ),
+        assignments: s.assignments.map((a) =>
+          a.courseId === courseId ? { ...a, courseCode: cleanCode } : a
+        ),
+        groups: s.groups.map((g) =>
+          g.courseId === courseId ? { ...g, courseCode: cleanCode } : g
+        ),
+        handovers: s.handovers.map((h) =>
+          courseGroupIds.has(h.groupId) ? { ...h, courseCode: cleanCode } : h
+        ),
+        reports: s.reports.map((r) =>
+          courseGroupIds.has(r.groupId) ? { ...r, courseCode: cleanCode } : r
+        ),
+      };
+    });
+    showToast(state.lang === "ID" ? "Mata kuliah diperbarui" : "Course updated");
+  };
+
+  const deleteCourse = (courseId: string) => {
+    applyAndSyncMutation((s) => {
+      const removedGroupIds = new Set(
+        s.groups.filter((g) => g.courseId === courseId).map((g) => g.id)
+      );
+      return {
+        ...s,
+        courses: s.courses.filter((c) => c.id !== courseId),
+        assignments: s.assignments.filter((a) => a.courseId !== courseId),
+        groups: s.groups.filter((g) => g.courseId !== courseId),
+        subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
+        handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
+        reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
+      };
+    });
 
     showToast(state.lang === "ID" ? "Mata kuliah dihapus" : "Course deleted");
   };
@@ -880,47 +952,147 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newAssignment;
   };
 
-  const deleteAssignment = (assignmentId: string) => {
-    const removedGroupIds = new Set(
-      state.groups.filter((g) => g.assignmentId === assignmentId).map((g) => g.id)
-    );
-    const applyRemoval = (s: AppState): AppState => ({
+  const updateAssignment = (
+    assignmentId: string,
+    updates: { title: string; description: string; dueDate: string }
+  ) => {
+    const cleanTitle = updates.title.trim();
+    const cleanDesc = updates.description.trim();
+    const cleanDue = updates.dueDate.trim();
+    if (!cleanTitle) return;
+
+    applyAndSyncMutation((s) => ({
       ...s,
-      assignments: s.assignments.filter((a) => a.id !== assignmentId),
-      groups: s.groups.filter((g) => g.assignmentId !== assignmentId),
-      subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
-      handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
-      reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
+      assignments: s.assignments.map((a) =>
+        a.id === assignmentId
+          ? {
+              ...a,
+              title: cleanTitle,
+              description: cleanDesc || a.description,
+              dueDate: cleanDue || a.dueDate,
+            }
+          : a
+      ),
+      groups: s.groups.map((g) =>
+        g.assignmentId === assignmentId ? { ...g, assignmentTitle: cleanTitle } : g
+      ),
+    }));
+    showToast(state.lang === "ID" ? "Tugas diperbarui" : "Assignment updated");
+  };
+
+  const deleteAssignment = (assignmentId: string) => {
+    applyAndSyncMutation((s) => {
+      const removedGroupIds = new Set(
+        s.groups.filter((g) => g.assignmentId === assignmentId).map((g) => g.id)
+      );
+      const nextGroups = s.groups.filter((g) => g.assignmentId !== assignmentId);
+      return {
+        ...s,
+        assignments: s.assignments.filter((a) => a.id !== assignmentId),
+        groups: nextGroups,
+        courses: s.courses.map((c) => ({
+          ...c,
+          groupCount: nextGroups.filter((g) => g.courseId === c.id).length,
+        })),
+        subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
+        handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
+        reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
+      };
     });
 
-    if (supabase) {
-      skipNextRemotePush.current = true;
-    }
-    setState((prev) => applyRemoval(prev));
-
-    if (supabase) {
-      const sb = supabase;
-      (async () => {
-        try {
-          const { data } = await sb
-            .from("af_app_state")
-            .select("payload")
-            .eq("id", SUPABASE_ROW_ID)
-            .maybeSingle();
-          const remote = (data?.payload as AppState | undefined) ?? state;
-          await sb.from("af_app_state").upsert({
-            id: SUPABASE_ROW_ID,
-            payload: applyRemoval(remote),
-            updated_at: new Date().toISOString(),
-          });
-          setDbStatus("connected");
-        } catch {
-          // handled locally
-        }
-      })();
-    }
-
     showToast(state.lang === "ID" ? "Tugas dihapus" : "Assignment deleted");
+  };
+
+  const deleteGroup = (groupId: string) => {
+    applyAndSyncMutation((s) => {
+      const targetGroup = s.groups.find((g) => g.id === groupId);
+      const nextGroups = s.groups.filter((g) => g.id !== groupId);
+      const excludedIds = targetGroup ? targetGroup.members.map((m) => m.id) : [];
+
+      return {
+        ...s,
+        groups: nextGroups,
+        assignments: s.assignments.map((a) => {
+          if (!targetGroup || a.id !== targetGroup.assignmentId) return a;
+          const nextExcluded = Array.from(
+            new Set([...(a.excludedStudentIds ?? []), ...excludedIds])
+          );
+          return {
+            ...a,
+            groupCount: nextGroups.filter((g) => g.assignmentId === a.id).length,
+            excludedStudentIds: nextExcluded,
+          };
+        }),
+        courses: s.courses.map((c) =>
+          targetGroup && c.id === targetGroup.courseId
+            ? {
+                ...c,
+                groupCount: nextGroups.filter((g) => g.courseId === c.id).length,
+              }
+            : c
+        ),
+        subtasks: s.subtasks.filter((st) => st.groupId !== groupId),
+        handovers: s.handovers.filter((h) => h.groupId !== groupId),
+        reports: s.reports.filter((r) => r.groupId !== groupId),
+      };
+    });
+    showToast(state.lang === "ID" ? "Kelompok dihapus" : "Group deleted");
+  };
+
+  const removeStudentFromCourse = (courseId: string, studentId: string) => {
+    applyAndSyncMutation((s) => {
+      const courseGroupIds = new Set(
+        s.groups.filter((g) => g.courseId === courseId).map((g) => g.id)
+      );
+      const nextSubtasks = s.subtasks.filter(
+        (st) => !(courseGroupIds.has(st.groupId) && st.holderId === studentId)
+      );
+      const nextGroups = s.groups
+        .map((g) => {
+          if (g.courseId !== courseId) return g;
+          const remainingMembers = g.members.filter((m) => m.id !== studentId);
+          return { ...g, members: remainingMembers };
+        })
+        .filter((g) => g.courseId !== courseId || g.members.length > 0);
+
+      return {
+        ...s,
+        courses: s.courses.map((c) => {
+          if (c.id !== courseId) return c;
+          const remainingEnrolled = (c.enrolledStudentIds ?? []).filter(
+            (id) => id !== studentId
+          );
+          return {
+            ...c,
+            enrolledStudentIds: remainingEnrolled,
+            studentCount: remainingEnrolled.length,
+            groupCount: nextGroups.filter((g) => g.courseId === courseId).length,
+          };
+        }),
+        assignments: s.assignments.map((a) =>
+          a.courseId === courseId
+            ? {
+                ...a,
+                groupCount: nextGroups.filter((g) => g.assignmentId === a.id).length,
+              }
+            : a
+        ),
+        groups: nextGroups,
+        subtasks: nextSubtasks,
+        handovers: s.handovers.filter(
+          (h) =>
+            !(
+              courseGroupIds.has(h.groupId) &&
+              (h.fromId === studentId || h.toId === studentId)
+            )
+        ),
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? "Mahasiswa dikeluarkan dari kelas"
+        : "Student removed from course"
+    );
   };
 
   const handoverBaton = (input: {
@@ -1344,6 +1516,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast(
       state.lang === "ID" ? `Bukti "${label}" ditambahkan` : `Added evidence "${label}"`
     );
+  };
+
+  const deleteSubtaskEvidence = (subtaskId: string, evidenceId: string) => {
+    setState((prev) => ({
+      ...prev,
+      subtasks: prev.subtasks.map((s) => {
+        if (s.id !== subtaskId) return s;
+        const remaining = (s.evidences ?? []).filter((ev) => ev.id !== evidenceId);
+        const firstWithUrl = remaining.find((ev) => ev.url);
+        return {
+          ...s,
+          evidences: remaining,
+          evidenceUrl: firstWithUrl?.url,
+          evidenceLabel: remaining[0]?.label,
+        };
+      }),
+    }));
+    showToast(state.lang === "ID" ? "Bukti dihapus" : "Evidence removed");
   };
 
   const reassignSubtask = (
@@ -2090,14 +2280,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         switchUser,
         joinCourse,
         createCourse,
+        updateCourse,
         deleteCourse,
         createAssignment,
+        updateAssignment,
         deleteAssignment,
+        deleteGroup,
+        removeStudentFromCourse,
         handoverBaton,
         acceptHandover,
         returnHandover,
         submitToLecturer,
         addSubtaskEvidence,
+        deleteSubtaskEvidence,
         reassignSubtask,
         remindMember,
         submitInactiveReport,

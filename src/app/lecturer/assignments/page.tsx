@@ -9,13 +9,18 @@ import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
 
 export default function LecturerAssignmentsPage() {
   const router = useRouter();
-  const { state, deleteAssignment } = useApp();
+  const { state, updateAssignment, deleteAssignment } = useApp();
   const isId = state.lang === "ID";
 
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
     state.assignments[0]?.id ?? ""
   );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [editError, setEditError] = useState("");
   const [filter, setFilter] = useState<
     "all" | "on_track" | "stalled" | "overdue" | "reports"
   >("all");
@@ -163,13 +168,28 @@ export default function LecturerAssignmentsPage() {
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(a.id)}
-                      className="px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-[11px] text-status-overdue hover:bg-status-overdue/10"
-                    >
-                      {isId ? "Hapus" : "Delete"}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(a.id);
+                          setEditTitle(a.title);
+                          setEditDesc(a.description);
+                          setEditDueDate(a.dueDate.slice(0, 10));
+                          setEditError("");
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-[11px] hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                      >
+                        {isId ? "Ubah" : "Edit"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(a.id)}
+                        className="px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-[11px] text-status-overdue hover:bg-status-overdue/10"
+                      >
+                        {isId ? "Hapus" : "Delete"}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -311,6 +331,107 @@ export default function LecturerAssignmentsPage() {
         )}
       </section>
       </>
+      )}
+
+      {/* Edit Assignment Modal */}
+      {editingId && (
+        <div
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
+          onClick={() => setEditingId(null)}
+        >
+          <div
+            className="animate-modal-pop w-full max-w-[480px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold">
+                {isId ? "Ubah tugas kelompok" : "Edit assignment"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setEditingId(null)}
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                ✕
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!editTitle.trim()) {
+                  setEditError(
+                    isId ? "Judul tugas wajib diisi." : "Assignment title is required."
+                  );
+                  return;
+                }
+                updateAssignment(editingId, {
+                  title: editTitle,
+                  description: editDesc,
+                  dueDate: editDueDate ? `${editDueDate} · 23:59` : "",
+                });
+                setEditingId(null);
+              }}
+              noValidate
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Judul tugas" : "Assignment title"}
+                </label>
+                <input
+                  value={editTitle}
+                  onChange={(e) => {
+                    setEditTitle(e.target.value);
+                    if (editError) setEditError("");
+                  }}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Tanggal tenggat" : "Due date"}
+                </label>
+                <input
+                  type="date"
+                  value={/^\d{4}-\d{2}-\d{2}$/.test(editDueDate) ? editDueDate : ""}
+                  onChange={(e) => setEditDueDate(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[13px]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Deskripsi" : "Brief / description"}
+                </label>
+                <textarea
+                  rows={3}
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  className="p-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                />
+              </div>
+              {editError && (
+                <span className="text-[12px] text-status-overdue">{editError}</span>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingId(null)}
+                  className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
+                >
+                  {isId ? "Batal" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                >
+                  {isId ? "Simpan" : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </AppShell>
   );

@@ -13,12 +13,20 @@ import { computeContribution, localizeGroupIssue } from "@/lib/utils";
 function LecturerCoursesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, remindMember, deleteCourse } = useApp();
+  const { state, remindMember, updateCourse, deleteCourse, deleteGroup, removeStudentFromCourse } = useApp();
   const isId = state.lang === "ID";
   const [tab, setTab] = useState<"groups" | "students">("groups");
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [confirmDeleteCourse, setConfirmDeleteCourse] = useState(false);
+  const [confirmDeleteGroupId, setConfirmDeleteGroupId] = useState<string | null>(null);
+  const [confirmRemoveStudentId, setConfirmRemoveStudentId] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCode, setEditCode] = useState("");
+  const [editSection, setEditSection] = useState("");
+  const [editSemester, setEditSemester] = useState("");
+  const [editError, setEditError] = useState("");
 
   const courseParam = searchParams.get("course");
   const course =
@@ -26,9 +34,25 @@ function LecturerCoursesContent() {
   const courseGroups = course
     ? state.groups.filter((g) => g.courseId === course.id)
     : [];
-  const courseStudents = courseGroups.flatMap((g) =>
-    g.members.map((m) => ({ ...m, groupName: g.name }))
-  );
+  const enrolledStudentRows = course
+    ? (course.enrolledStudentIds ?? []).map((uid) => {
+        const user = state.users.find((u) => u.id === uid);
+        const memberGroups = courseGroups.filter((g) =>
+          g.members.some((m) => m.id === uid)
+        );
+        const firstMember = memberGroups[0]?.members.find((m) => m.id === uid);
+        return {
+          id: uid,
+          name: user?.name ?? firstMember?.name ?? uid,
+          studentId: user?.studentId || "—",
+          groupNames:
+            memberGroups.length > 0
+              ? memberGroups.map((g) => g.name).join(", ")
+              : "—",
+          contributionPct: firstMember?.contributionPct ?? 0,
+        };
+      })
+    : [];
   const selectedGroupSubtasks = selectedGroup
     ? state.subtasks.filter((s) => s.groupId === selectedGroup.id)
     : [];
@@ -38,6 +62,7 @@ function LecturerCoursesContent() {
       if (e.key === "Escape") {
         setSelectedGroup(null);
         setPdfOpen(false);
+        setEditOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -113,6 +138,20 @@ function LecturerCoursesContent() {
           >
             {isId ? "Tugas baru" : "New assignment"}
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setEditTitle(course.title);
+              setEditCode(course.code);
+              setEditSection(course.section);
+              setEditSemester(course.semester ?? "Ganjil 2026/2027");
+              setEditError("");
+              setEditOpen(true);
+            }}
+            className="min-h-[36px] px-3 rounded-lg border border-light-border dark:border-dark-border text-[13px] hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+          >
+            {isId ? "Ubah kelas" : "Edit course"}
+          </button>
           {confirmDeleteCourse ? (
             <div className="flex items-center gap-1.5">
               <button
@@ -226,13 +265,44 @@ function LecturerCoursesContent() {
                     className="text-right"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Link
-                      href={`/lecturer/groups/${g.id}`}
-                      className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
-                    >
-                      <span>{state.lang === "ID" ? "Detail" : "Inspect"}</span>
-                      <span aria-hidden="true">›</span>
-                    </Link>
+                    <div className="inline-flex items-center justify-end gap-2">
+                      <Link
+                        href={`/lecturer/groups/${g.id}`}
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
+                      >
+                        <span>{isId ? "Detail" : "Inspect"}</span>
+                        <span aria-hidden="true">›</span>
+                      </Link>
+                      {confirmDeleteGroupId === g.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteGroup(g.id);
+                              setConfirmDeleteGroupId(null);
+                            }}
+                            className="px-2 py-0.5 rounded-lg bg-status-overdue text-white text-[11px] font-medium"
+                          >
+                            {isId ? "Ya" : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteGroupId(null)}
+                            className="px-2 py-0.5 rounded-lg border border-light-border dark:border-dark-border text-[11px]"
+                          >
+                            {isId ? "Batal" : "Cancel"}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteGroupId(g.id)}
+                          className="text-[12px] text-status-overdue hover:underline"
+                        >
+                          {isId ? "Hapus" : "Delete"}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -240,11 +310,15 @@ function LecturerCoursesContent() {
           </table>
         </div>
         )
-      ) : courseStudents.length === 0 ? (
+      ) : enrolledStudentRows.length === 0 ? (
         <div className="rounded-[10px] border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-8 text-center flex flex-col items-center gap-2">
-          <span className="text-[14px] font-medium">No enrolled student groups yet</span>
+          <span className="text-[14px] font-medium">
+            {isId ? "Belum ada mahasiswa bergabung" : "No enrolled students yet"}
+          </span>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Students will appear here once they join {course.code}.
+            {isId
+              ? `Bagikan kode ${course.joinCode} agar mahasiswa dapat bergabung ke ${course.code}.`
+              : `Students will appear here once they join ${course.code}.`}
           </p>
         </div>
       ) : (
@@ -252,35 +326,66 @@ function LecturerCoursesContent() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="font-normal pr-4">Student</th>
+                <th className="font-normal pr-4">{isId ? "Mahasiswa" : "Student"}</th>
                 <th className="font-normal pr-4">NIM</th>
-                <th className="font-normal pr-4">Group</th>
-                <th className="font-normal pr-4 text-right">Contribution</th>
-                <th className="font-normal text-right">Action</th>
+                <th className="font-normal pr-4">{isId ? "Kelompok" : "Group"}</th>
+                <th className="font-normal pr-4 text-right">{isId ? "Kontribusi" : "Contribution"}</th>
+                <th className="font-normal text-right">{isId ? "Aksi" : "Action"}</th>
               </tr>
             </thead>
             <tbody>
-              {courseStudents.map((m, idx) => (
+              {enrolledStudentRows.map((m) => (
                 <tr
-                  key={`${m.groupName}-${m.id}`}
+                  key={m.id}
                   className="border-b border-light-border dark:border-dark-border h-11 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                 >
                   <td className="pr-4 text-[13px] font-medium">{m.name}</td>
                   <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    12022200{41 + idx * 7}
+                    {m.studentId}
                   </td>
-                  <td className="pr-4 text-[13px]">{m.groupName}</td>
+                  <td className="pr-4 text-[13px]">{m.groupNames}</td>
                   <td className="pr-4 font-mono text-[12px] text-right tabular-nums">
                     {m.contributionPct}%
                   </td>
                   <td className="text-right">
-                    <button
-                      type="button"
-                      onClick={() => remindMember(m.name, `${course.code} check-in`)}
-                      className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                    >
-                      Nudge
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => remindMember(m.name, `${course.code} check-in`)}
+                        className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                      >
+                        {isId ? "Ingatkan" : "Nudge"}
+                      </button>
+                      {confirmRemoveStudentId === m.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeStudentFromCourse(course.id, m.id);
+                              setConfirmRemoveStudentId(null);
+                            }}
+                            className="px-2 py-0.5 rounded-lg bg-status-overdue text-white text-[11px] font-medium"
+                          >
+                            {isId ? "Ya" : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRemoveStudentId(null)}
+                            className="px-2 py-0.5 rounded-lg border border-light-border dark:border-dark-border text-[11px]"
+                          >
+                            {isId ? "Batal" : "Cancel"}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveStudentId(m.id)}
+                          className="text-[12px] text-status-overdue hover:underline"
+                        >
+                          {isId ? "Keluarkan" : "Remove"}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -447,6 +552,120 @@ function LecturerCoursesContent() {
                 {state.lang === "ID" ? "Cetak / Simpan PDF" : "Print / Save PDF"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Edit Course Modal */}
+      {editOpen && (
+        <div
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
+          onClick={() => setEditOpen(false)}
+        >
+          <div
+            className="animate-modal-pop w-full max-w-[460px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold">
+                {isId ? "Ubah mata kuliah" : "Edit course"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setEditOpen(false)}
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                ✕
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!editTitle.trim() || !editCode.trim()) {
+                  setEditError(
+                    isId
+                      ? "Nama dan kode mata kuliah wajib diisi."
+                      : "Course title and code are required."
+                  );
+                  return;
+                }
+                updateCourse(course.id, {
+                  title: editTitle,
+                  code: editCode,
+                  section: editSection,
+                  semester: editSemester,
+                });
+                setEditOpen(false);
+              }}
+              noValidate
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Nama mata kuliah" : "Course title"}
+                </label>
+                <input
+                  value={editTitle}
+                  onChange={(e) => {
+                    setEditTitle(e.target.value);
+                    if (editError) setEditError("");
+                  }}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[13px] font-medium">
+                    {isId ? "Kode" : "Code"}
+                  </label>
+                  <input
+                    value={editCode}
+                    onChange={(e) => {
+                      setEditCode(e.target.value);
+                      if (editError) setEditError("");
+                    }}
+                    className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[13px] uppercase"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[13px] font-medium">
+                    {isId ? "Kelas / Seksi" : "Class / Section"}
+                  </label>
+                  <input
+                    value={editSection}
+                    onChange={(e) => setEditSection(e.target.value)}
+                    className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[13px] uppercase"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">Semester</label>
+                <input
+                  value={editSemester}
+                  onChange={(e) => setEditSemester(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                />
+              </div>
+              {editError && (
+                <span className="text-[12px] text-status-overdue">{editError}</span>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(false)}
+                  className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
+                >
+                  {isId ? "Batal" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                >
+                  {isId ? "Simpan" : "Save"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

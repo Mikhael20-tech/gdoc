@@ -111,6 +111,7 @@ export interface Assignment {
   autoRemindOverdue: boolean;
   maxHoldDays: number;
   groupCount: number;
+  excludedStudentIds?: string[];
 }
 
 export interface HandoverItem {

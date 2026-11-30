@@ -27,6 +27,7 @@ function GroupWorkspaceContent() {
     handoverBaton,
     submitToLecturer,
     addSubtaskEvidence,
+    deleteSubtaskEvidence,
     remindMember,
     submitInactiveReport,
   } = useApp();
@@ -690,9 +691,22 @@ function GroupWorkspaceContent() {
                           {ev.label}
                         </span>
                       )}
-                      <span className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
-                        {ev.addedAt}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                          {ev.addedAt}
+                        </span>
+                        {selectedSubtask.holderId === currentUser.id &&
+                          selectedSubtask.status !== "done" && (
+                            <button
+                              type="button"
+                              aria-label={isId ? "Hapus bukti" : "Remove evidence"}
+                              onClick={() => deleteSubtaskEvidence(selectedSubtask.id, ev.id)}
+                              className="text-[11px] text-status-overdue hover:underline"
+                            >
+                              ✕
+                            </button>
+                          )}
+                      </div>
                     </li>
                   ))}
                 </ul>
