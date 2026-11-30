@@ -10,6 +10,7 @@ import { Subtask } from "@/lib/types";
 import {
   computeContribution,
   formatCount,
+  isValidHttpUrl,
   localizeActivityEvent,
   localizeDateText,
   localizeRelativeTime,
@@ -79,19 +80,46 @@ export default function GroupWorkspacePage() {
   }, []);
 
   const getNextRecipientFor = (st: Subtask) => {
-    const nextInChain = subtasks.find(
-      (s) =>
-        s.order > st.order &&
-        s.holderId !== currentUser.id &&
-        s.status !== "done"
-    );
-    const eligibleMembers = otherMembers.filter((m) => {
+    const stLane = st.lane ?? "main";
+    const sameLaneNext = subtasks
+      .filter(
+        (s) =>
+          (s.lane ?? "main") === stLane &&
+          s.order > st.order &&
+          s.holderId !== currentUser.id &&
+          s.status !== "done"
+      )
+      .sort((a, b) => a.order - b.order)[0];
+
+    const fallbackFinalMain =
+      stLane === "parallel"
+        ? subtasks
+            .filter(
+              (s) =>
+                (s.lane ?? "main") === "main" &&
+                s.holderId !== currentUser.id &&
+                s.status !== "done"
+            )
+            .sort((a, b) => b.order - a.order)[0]
+        : undefined;
+
+    const nextInChain = sameLaneNext ?? fallbackFinalMain;
+
+    const eligibleBase = otherMembers.filter((m) => {
       const mTasks = subtasks.filter((s) => s.holderId === m.id);
-      return mTasks.some((t) => t.status !== "done");
+      return mTasks.some((t) => t.status !== "done" && (t.lane ?? "main") === "main") ||
+        m.id === nextInChain?.holderId;
     });
+    const pool = eligibleBase.length > 0 ? eligibleBase : otherMembers;
+    const defaultRecipientId = nextInChain?.holderId ?? pool[0]?.id ?? "";
+    const sortedEligible = [...pool].sort((a, b) =>
+      a.id === defaultRecipientId ? -1 : b.id === defaultRecipientId ? 1 : 0
+    );
+
     return {
-      defaultRecipientId: nextInChain?.holderId ?? eligibleMembers[0]?.id ?? otherMembers[0]?.id ?? "",
-      eligibleMembers: eligibleMembers.length > 0 ? eligibleMembers : otherMembers,
+      defaultRecipientId,
+      eligibleMembers: sortedEligible,
+      hasNextInChain: Boolean(nextInChain),
     };
   };
 
@@ -121,6 +149,14 @@ export default function GroupWorkspacePage() {
       );
       return;
     }
+    if (!isValidHttpUrl(newEvUrl)) {
+      setEvError(
+        isId
+          ? "Masukkan tautan valid yang diawali https://"
+          : "Enter a valid link starting with https://"
+      );
+      return;
+    }
     addSubtaskEvidence(selectedSubtask.id, newEvLabel.trim(), newEvUrl.trim());
     setNewEvLabel("");
     setNewEvUrl("");
@@ -136,6 +172,14 @@ export default function GroupWorkspacePage() {
         isId
           ? "Tambahkan minimal 1 tautan bukti terlebih dahulu."
           : "Add at least 1 evidence link first."
+      );
+      return;
+    }
+    if (evidenceUrl.trim() && !isValidHttpUrl(evidenceUrl)) {
+      setHandoverError(
+        isId
+          ? "Masukkan tautan valid yang diawali https://"
+          : "Enter a valid link starting with https://"
       );
       return;
     }
@@ -839,14 +883,14 @@ export default function GroupWorkspacePage() {
       {reportOpen && (
         <div
           data-scroll-lock="true"
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
+          className="animate-backdrop-fade fixed inset-0 z-[60] flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setReportOpen(false)}
         >
           <div
-            className="animate-drawer-right w-full max-w-[440px] h-full glass-elevated border-l p-6 flex flex-col gap-4 overflow-y-auto overscroll-contain"
+            className="animate-drawer-right w-full max-w-[440px] h-[100dvh] glass-elevated border-l flex flex-col overflow-hidden overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
+            <div className="px-6 pt-5 pb-3 border-b border-light-border dark:border-dark-border flex items-center justify-between shrink-0">
               <h2 className="text-[16px] font-semibold">
                 {isId ? "Laporkan anggota tidak aktif" : "Report inactive member"}
               </h2>
@@ -860,13 +904,18 @@ export default function GroupWorkspacePage() {
               </button>
             </div>
 
-            <p className="text-[12px] p-3 rounded-xl bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isId
-                ? `Hanya dosen (Dr. Sari Wulandari) yang melihat identitas pelapor. ${reportTarget.split(" ")[0]} hanya tahu ada laporan, bukan siapa yang melapor.`
-                : `Only Dr. Sari Wulandari sees who reported. ${reportTarget.split(" ")[0]} only knows a report was filed, not who submitted it.`}
-            </p>
+            <form
+              id="report-inactive-form"
+              onSubmit={handleReportSubmit}
+              noValidate
+              className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-4"
+            >
+              <p className="text-[12px] p-3 rounded-xl bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isId
+                  ? `Hanya dosen (Dr. Sari Wulandari) yang melihat identitas pelapor. ${reportTarget.split(" ")[0]} hanya tahu ada laporan, bukan siapa yang melapor.`
+                  : `Only Dr. Sari Wulandari sees who reported. ${reportTarget.split(" ")[0]} only knows a report was filed, not who submitted it.`}
+              </p>
 
-            <form onSubmit={handleReportSubmit} noValidate className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label className="text-[13px] font-medium">
                   {isId ? "Anggota kelompok" : "Teammate"}
@@ -890,7 +939,14 @@ export default function GroupWorkspacePage() {
                   </span>
                   <span>
                     {isId ? "Memegang" : "Holding"} <strong>{targetActiveTask.title}</strong> ·{" "}
-                    {targetActiveTask.updatedAt}
+                    {isId
+                      ? localizeDateText(
+                          targetActiveTask.updatedAt
+                            .replace(/Overdue/i, "Terlambat")
+                            .replace(/inactive since/i, "Tidak aktif sejak"),
+                          state.lang
+                        )
+                      : targetActiveTask.updatedAt}
                   </span>
                 </div>
               )}
@@ -968,23 +1024,24 @@ export default function GroupWorkspacePage() {
                   ? `Akan dilampirkan otomatis: log aktivitas ${reportTarget}`
                   : `Auto-attached: activity log for ${reportTarget}`}
               </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setReportOpen(false)}
-                  className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
-                >
-                  {isId ? "Batal" : "Cancel"}
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 rounded-xl bg-status-overdue text-white text-[13px] font-medium"
-                >
-                  {isId ? "Kirim laporan" : "Submit report"}
-                </button>
-              </div>
             </form>
+
+            <div className="sticky bottom-0 shrink-0 px-6 py-3 border-t border-light-border dark:border-dark-border bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-md flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
+              >
+                {isId ? "Batal" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                form="report-inactive-form"
+                className="h-9 px-4 rounded-xl bg-status-overdue text-white text-[13px] font-medium"
+              >
+                {isId ? "Kirim laporan" : "Submit report"}
+              </button>
+            </div>
           </div>
         </div>
       )}

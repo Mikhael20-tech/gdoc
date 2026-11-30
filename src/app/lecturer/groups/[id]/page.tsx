@@ -9,6 +9,7 @@ import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 import {
   computeContribution,
+  formatDemoDateFromIso,
   formatHours,
   localizeActivityEvent,
   localizeRelativeTime,
@@ -41,6 +42,8 @@ function LecturerGroupDetailContent() {
   const [reassignTargetId, setReassignTargetId] = useState<string>(
     reassignCandidates[0]?.id ?? group.members[0]?.id ?? "u-raka"
   );
+  const [reassignDueIso, setReassignDueIso] = useState<string>("2026-12-08");
+  const [reassignDueErr, setReassignDueErr] = useState<string>("");
   const [pdfOpen, setPdfOpen] = useState(false);
 
   const filteredActivities =
@@ -231,41 +234,81 @@ function LecturerGroupDetailContent() {
                 <p className="text-[12px] leading-5">{rep.reason}</p>
 
                 {overdueSubtask && (
-                  <div className="pt-2 border-t border-light-border dark:border-dark-border flex flex-col gap-2">
+                  <div className="pt-2 border-t border-light-border dark:border-dark-border flex flex-col gap-2.5">
                     <span className="text-[12px] font-medium">
                       {isId ? `Pindahkan "${overdueSubtask.title}" ke:` : `Reassign "${overdueSubtask.title}" to:`}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <SelectField
-                        ariaLabel="Reassign target member"
-                        size="sm"
-                        className="flex-1 min-w-0"
-                        value={reassignTargetId}
-                        onValueChange={setReassignTargetId}
-                        options={reassignCandidates.map((m) => {
-                          const held = groupSubtasks.find(
-                            (s) =>
-                              s.holderId === m.id &&
-                              (s.status === "holding" ||
-                                s.status === "handover_pending" ||
-                                s.status === "returned")
-                          );
-                          const heldLabel = held
-                            ? isId
-                              ? ` — memegang ${held.title}`
-                              : ` — holding ${held.title}`
-                            : "";
-                          return { value: m.id, label: `${m.name}${heldLabel}` };
-                        })}
-                      />
+                    <SelectField
+                      ariaLabel="Reassign target member"
+                      size="sm"
+                      className="w-full"
+                      value={reassignTargetId}
+                      onValueChange={setReassignTargetId}
+                      options={reassignCandidates.map((m) => {
+                        const held = groupSubtasks.find(
+                          (s) =>
+                            s.holderId === m.id &&
+                            (s.status === "holding" || s.status === "returned")
+                        );
+                        const pending = !held
+                          ? groupSubtasks.find(
+                              (s) => s.holderId === m.id && s.status === "handover_pending"
+                            )
+                          : undefined;
+                        const statusLabel = held
+                          ? isId
+                            ? ` — memegang ${held.title}`
+                            : ` — holding ${held.title}`
+                          : pending
+                          ? isId
+                            ? ` — menunggu ${pending.pendingToName?.split(" ")[0] ?? ""} menerima ${pending.title}`
+                            : ` — waiting for ${pending.pendingToName?.split(" ")[0] ?? ""} to accept ${pending.title}`
+                          : "";
+                        return { value: m.id, label: `${m.name}${statusLabel}` };
+                      })}
+                    />
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1 flex flex-col gap-1">
+                        <label className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {isId ? "Tenggat baru" : "New due date"}
+                        </label>
+                        <input
+                          type="date"
+                          min="2026-12-05"
+                          value={reassignDueIso}
+                          onChange={(e) => {
+                            setReassignDueIso(e.target.value);
+                            if (reassignDueErr) setReassignDueErr("");
+                          }}
+                          className="h-8 px-2.5 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[12px] focus:outline-none"
+                        />
+                      </div>
                       <button
                         type="button"
-                        onClick={() => reassignSubtask(overdueSubtask.id, reassignTargetId)}
+                        onClick={() => {
+                          if (!reassignDueIso || reassignDueIso < "2026-12-05") {
+                            setReassignDueErr(
+                              isId
+                                ? "Tenggat baru tidak boleh di masa lalu."
+                                : "New due date cannot be in the past."
+                            );
+                            return;
+                          }
+                          setReassignDueErr("");
+                          reassignSubtask(
+                            overdueSubtask.id,
+                            reassignTargetId,
+                            formatDemoDateFromIso(reassignDueIso)
+                          );
+                        }}
                         className="h-8 px-3 rounded-lg bg-baton-amber text-on-baton-amber text-[12px] font-medium shrink-0"
                       >
                         {isId ? "Pindahkan" : "Reassign"}
                       </button>
                     </div>
+                    {reassignDueErr && (
+                      <span className="text-[11px] text-status-overdue">{reassignDueErr}</span>
+                    )}
                   </div>
                 )}
 

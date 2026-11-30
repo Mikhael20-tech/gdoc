@@ -503,6 +503,7 @@ export const INITIAL_STATE: AppState = {
     {
       id: "st-4",
       order: 4,
+      lane: "parallel",
       weight: 1,
       title: "API endpoints",
       description:

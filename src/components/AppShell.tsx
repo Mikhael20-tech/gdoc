@@ -286,7 +286,7 @@ export function AppShell({
               onClick={resetDemoData}
               className="hover:text-light-on-surface dark:hover:text-dark-on-surface font-medium"
             >
-              {state.lang === "ID" ? "Reset demo" : "Reset demo"}
+              {state.lang === "ID" ? "Atur ulang demo" : "Reset demo"}
             </button>
           </div>
 

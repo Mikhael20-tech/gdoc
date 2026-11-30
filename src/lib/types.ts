@@ -64,6 +64,7 @@ export interface SubtaskHistoryItem {
 export interface Subtask {
   id: string;
   order: number;
+  lane?: "main" | "parallel";
   weight?: number;
   title: string;
   description: string;

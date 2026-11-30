@@ -57,7 +57,7 @@ interface AppContextValue {
   returnHandover: (handoverId: string, reason: string) => void;
   submitToLecturer: (subtaskId: string) => void;
   addSubtaskEvidence: (subtaskId: string, label: string, url: string) => void;
-  reassignSubtask: (subtaskId: string, newMemberId: string) => void;
+  reassignSubtask: (subtaskId: string, newMemberId: string, newDueDate?: string) => void;
   remindMember: (targetName: string, context: string, targetUserId?: string) => void;
   submitInactiveReport: (input: {
     groupId: string;
@@ -897,7 +897,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const reassignSubtask = (subtaskId: string, newMemberId: string) => {
+  const reassignSubtask = (
+    subtaskId: string,
+    newMemberId: string,
+    newDueDate?: string
+  ) => {
     const st = state.subtasks.find((s) => s.id === subtaskId);
     if (!st) return;
     const group = state.groups.find((g) => g.id === st.groupId);
@@ -906,6 +910,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       group?.members.find((m) => m.id === newMemberId);
     if (!member) return;
     const groupName = group?.name ?? "Team Orion";
+    const effectiveDue = newDueDate?.trim() || "8 Dec 2026";
 
     setState((prev) => ({
       ...prev,
@@ -916,13 +921,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               holderId: member.id,
               holderName: member.name,
               status: "holding",
+              dueDate: effectiveDue,
               updatedAt: `Reassigned to ${member.name.split(" ")[0]}`,
               history: [
                 ...(s.history ?? []),
                 {
                   id: `h-${Date.now()}`,
                   actor: currentUser.name,
-                  action: `reassigned sub-task from ${st.holderName} to ${member.name}`,
+                  action: `reassigned sub-task from ${st.holderName} to ${member.name}, new due ${effectiveDue}`,
                   timestamp: "Just now",
                 },
               ],
@@ -936,7 +942,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           groupName,
           actorName: currentUser.name,
           action: "reassigned",
-          target: `${st.title} from ${st.holderName} to ${member.name}`,
+          target: `${st.title} from ${st.holderName} to ${member.name}, new due ${effectiveDue}`,
           timestamp: "Just now",
           type: "remind",
         },
@@ -947,7 +953,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: `notif-${Date.now()}`,
           userId: member.id,
           title: "Sub-task reassigned",
-          body: `${currentUser.name} reassigned "${st.title}" to you.`,
+          body: `${currentUser.name} reassigned "${st.title}" to you (new due ${effectiveDue}).`,
           timestamp: "Just now",
           read: false,
           href: "/student/workspace",

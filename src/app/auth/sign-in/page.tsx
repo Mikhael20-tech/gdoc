@@ -54,29 +54,34 @@ export default function SignInPage() {
 
         <div className="rounded-2xl border glass-elevated p-6 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h1 className="text-[20px] font-semibold tracking-tight">Sign in</h1>
+            <h1 className="text-[20px] font-semibold tracking-tight">
+              {isId ? "Masuk" : "Sign in"}
+            </h1>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Use your university email or pick a demo account below.
+              {isId
+                ? "Gunakan email kampus atau pilih akun demo di bawah."
+                : "Use your university email or pick a demo account below."}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="email" className="text-[13px] font-medium">
-                University email
+                {isId ? "Email kampus" : "University email"}
               </label>
               <input
                 id="email"
-                type="text"
+                type="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (error) setError("");
                 }}
-                className={`h-9 px-3 rounded-lg border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none ${
+                placeholder="raka.pratama@telkomuniversity.ac.id"
+                className={`h-9 px-3 rounded-lg border bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface text-[14px] focus:outline-none ${
                   error
                     ? "border-status-overdue"
-                    : "border-light-border dark:border-dark-border focus:border-dark-on-surface-variant"
+                    : "border-light-border dark:border-dark-border focus:border-baton-amber"
                 }`}
               />
               {error && (
@@ -86,14 +91,15 @@ export default function SignInPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="password" className="text-[13px] font-medium">
-                Password
+                {isId ? "Kata sandi" : "Password"}
               </label>
               <input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none focus:border-dark-on-surface-variant"
+                placeholder="••••••••"
+                className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface text-[14px] focus:outline-none focus:border-baton-amber"
               />
             </div>
 
@@ -114,7 +120,7 @@ export default function SignInPage() {
 
           <div className="pt-4 border-t border-light-border dark:border-dark-border flex flex-col gap-2">
             <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Quick demo sign-in
+              {isId ? "Masuk cepat (demo)" : "Quick demo sign-in"}
             </span>
             <div className="grid grid-cols-1 gap-2">
               <button
@@ -125,9 +131,22 @@ export default function SignInPage() {
                 }}
                 className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
               >
-                <span>Raka Pratama (Student)</span>
+                <span>Raka Pratama ({isId ? "Mahasiswa" : "Student"})</span>
                 <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   → /student
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  switchUser("u-nadia");
+                  router.push("/student/handovers");
+                }}
+                className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
+              >
+                <span>Nadia Putri ({isId ? "Mahasiswa" : "Student"})</span>
+                <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  → /student/handovers
                 </span>
               </button>
               <button
@@ -138,7 +157,7 @@ export default function SignInPage() {
                 }}
                 className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
               >
-                <span>Dr. Sari Wulandari (Lecturer)</span>
+                <span>Dr. Sari Wulandari ({isId ? "Dosen" : "Lecturer"})</span>
                 <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   → /lecturer
                 </span>
@@ -148,9 +167,9 @@ export default function SignInPage() {
         </div>
 
         <p className="text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          New to AcademiaFlow?{" "}
+          {isId ? "Belum punya akun?" : "New to AcademiaFlow?"}{" "}
           <Link href="/auth/sign-up" className="text-light-on-surface dark:text-dark-on-surface underline">
-            Create an account
+            {isId ? "Buat akun" : "Create an account"}
           </Link>
         </p>
       </div>

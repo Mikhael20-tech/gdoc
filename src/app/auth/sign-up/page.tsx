@@ -72,10 +72,16 @@ export default function SignUpPage() {
         <div className="rounded-2xl border glass-elevated p-6 flex flex-col gap-5">
           <div className="flex items-center justify-between">
             <h1 className="text-[20px] font-semibold tracking-tight">
-              {step === 1 ? "Choose your role" : "Your details"}
+              {step === 1
+                ? isId
+                  ? "Pilih peran kamu"
+                  : "Choose your role"
+                : isId
+                ? "Data diri"
+                : "Your details"}
             </h1>
             <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Step {step} of 2
+              {isId ? `Langkah ${step} dari 2` : `Step ${step} of 2`}
             </span>
           </div>
 
@@ -90,9 +96,13 @@ export default function SignUpPage() {
                     : "border-light-border dark:border-dark-border"
                 }`}
               >
-                <span className="text-[14px] font-medium">Student</span>
+                <span className="text-[14px] font-medium">
+                  {isId ? "Mahasiswa" : "Student"}
+                </span>
                 <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Join courses, hold sub-task batons, hand over work with evidence.
+                  {isId
+                    ? "Gabung mata kuliah, pegang estafet sub-tugas, serahkan pekerjaan dengan bukti."
+                    : "Join courses, hold sub-task batons, hand over work with evidence."}
                 </span>
               </button>
 
@@ -105,9 +115,13 @@ export default function SignUpPage() {
                     : "border-light-border dark:border-dark-border"
                 }`}
               >
-                <span className="text-[14px] font-medium">Lecturer</span>
+                <span className="text-[14px] font-medium">
+                  {isId ? "Dosen" : "Lecturer"}
+                </span>
                 <span className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Create courses, publish relay assignments, monitor group health.
+                  {isId
+                    ? "Buat mata kuliah, publikasikan tugas estafet, pantau kesehatan kelompok."
+                    : "Create courses, publish relay assignments, monitor group health."}
                 </span>
               </button>
 
@@ -116,7 +130,7 @@ export default function SignUpPage() {
                 onClick={() => setStep(2)}
                 className="mt-2 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
               >
-                Continue
+                {isId ? "Lanjut" : "Continue"}
               </button>
             </div>
           ) : (
@@ -231,9 +245,9 @@ export default function SignUpPage() {
         </div>
 
         <p className="text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Already have an account?{" "}
+          {isId ? "Sudah punya akun?" : "Already have an account?"}{" "}
           <Link href="/auth/sign-in" className="text-light-on-surface dark:text-dark-on-surface underline">
-            Sign in
+            {isId ? "Masuk" : "Sign in"}
           </Link>
         </p>
       </div>

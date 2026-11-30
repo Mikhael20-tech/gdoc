@@ -7,6 +7,7 @@ import { BatonChain } from "@/components/BatonChain";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
 import {
+  getEffectiveSubtaskStatus,
   localizeActivityEvent,
   localizeDateText,
   localizeRelativeTime,
@@ -20,26 +21,29 @@ export default function StudentDashboardPage() {
   const isId = state.lang === "ID";
 
   const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
-  const myHeldSubtask = orionSubtasks.find(
-    (s) =>
+  const myHeldSubtask = orionSubtasks.find((s) => {
+    const eff = getEffectiveSubtaskStatus(s);
+    return (
       s.holderId === currentUser.id &&
-      (s.status === "holding" || s.status === "returned" || s.status === "overdue")
-  );
-  const heldCount = orionSubtasks.filter(
-    (s) =>
-      s.holderId === currentUser.id &&
-      (s.status === "holding" || s.status === "returned")
-  ).length;
+      (eff === "holding" || eff === "returned" || eff === "overdue")
+    );
+  });
+  const heldCount = orionSubtasks.filter((s) => {
+    const eff = getEffectiveSubtaskStatus(s);
+    return s.holderId === currentUser.id && (eff === "holding" || eff === "returned");
+  }).length;
   const incomingForMe = state.handovers.filter(
     (h) => h.status === "pending" && h.toId === currentUser.id
   );
   const myPendingSent = orionSubtasks.find(
-    (s) => s.holderId === currentUser.id && s.status === "handover_pending"
+    (s) => s.holderId === currentUser.id && getEffectiveSubtaskStatus(s) === "handover_pending"
   );
   const myNextWaiting = orionSubtasks.find(
-    (s) => s.holderId === currentUser.id && s.status === "waiting"
+    (s) => s.holderId === currentUser.id && getEffectiveSubtaskStatus(s) === "waiting"
   );
-  const overdueCount = orionSubtasks.filter((s) => s.status === "overdue").length;
+  const overdueCount = orionSubtasks.filter(
+    (s) => getEffectiveSubtaskStatus(s) === "overdue"
+  ).length;
   const orionDonePct =
     orionSubtasks.length > 0
       ? Math.round(

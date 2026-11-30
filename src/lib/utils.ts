@@ -1,4 +1,56 @@
-import { Group, Language, Subtask } from "./types";
+import { Group, Language, Subtask, SubtaskStatus } from "./types";
+
+const DEMO_TODAY = new Date(2026, 11, 5); // 5 Dec 2026
+
+const MONTH_INDEX: Record<string, number> = {
+  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Mei: 4, Jun: 5,
+  Jul: 6, Aug: 7, Agu: 7, Sep: 8, Oct: 9, Okt: 9, Nov: 10, Dec: 11, Des: 11,
+};
+
+const MONTH_NAMES_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function parseDemoDate(dateStr: string): Date | null {
+  if (!dateStr) return null;
+  const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+  const dmyMatch = dateStr.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (dmyMatch) {
+    const m = MONTH_INDEX[dmyMatch[2]];
+    if (m !== undefined) {
+      return new Date(Number(dmyMatch[3]), m, Number(dmyMatch[1]));
+    }
+  }
+  return null;
+}
+
+export function formatDemoDateFromIso(iso: string): string {
+  const d = parseDemoDate(iso);
+  if (!d) return iso;
+  return `${d.getDate()} ${MONTH_NAMES_EN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function getEffectiveSubtaskStatus(st: Subtask): SubtaskStatus {
+  if (st.status === "done") return "done";
+  const due = parseDemoDate(st.dueDate);
+  if (due && due.getTime() < DEMO_TODAY.getTime()) {
+    return "overdue";
+  }
+  if (st.status === "overdue" && due && due.getTime() >= DEMO_TODAY.getTime()) {
+    return "holding";
+  }
+  return st.status;
+}
+
+export function isValidHttpUrl(value: string): boolean {
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export interface ComputedMemberStats {
   id: string;
@@ -227,9 +279,15 @@ export function localizeActivityEvent(
   if (act.action === "accepted") {
     target = target.replace(/ from /g, " dari ");
   } else if (act.action === "reassigned") {
-    target = target.replace(/ from /g, " dari ").replace(/ to /g, " ke ");
+    target = target
+      .replace(/ from /g, " dari ")
+      .replace(/ to /g, " ke ")
+      .replace(/, new due /g, ", tenggat baru ");
+    target = localizeDateText(target, lang);
   } else if (act.action === "reported inactivity") {
     target = target.replace(/^on /, "pada ");
+  } else if (act.action === "sent reminder to") {
+    target = target.replace(/overdue \(([^)]+)\)/g, "terlambat ($1)");
   }
 
   return { actorName, action, target };
@@ -267,15 +325,21 @@ export function localizeNotification(
   body = body
     .replace(/^Waiting for your review: /, "Menunggu tinjauan Anda: ")
     .replace(/^You are now the active holder of /, "Anda sekarang pemegang aktif ")
+    .replace(/ is overdue since ([^.]+)\.?$/, " terlambat sejak $1.")
     .replace(/ has been marked overdue in /, " ditandai terlambat di ")
+    .replace(/ sent a reminder: /, " mengirim pengingat: ")
     .replace(/ sent you a reminder on /, " mengirim pengingat untuk ")
+    .replace(/overdue \(([^)]+)\)/g, "terlambat ($1)")
     .replace(/ reassigned /, " memindahkan ")
+    .replace(/ to you \(new due ([^)]+)\)\.?$/, " kepada Anda (tenggat baru $1).")
     .replace(/ to you\.$/, " kepada Anda.")
     .replace(/ to ([^.]+)\.$/, " ke $1.")
     .replace(/ returned (.+?) \((.+)\)$/, " mengembalikan $1 ($2)")
     .replace(/ accepted (.+?) in /, " menerima $1 di ")
+    .replace(/ accepted ([^.]+)\.?$/, " menerima $1.")
     .replace(/ filed an inactivity report on /, " mengajukan laporan ketidakaktifan pada ");
 
+  body = localizeDateText(body, lang);
   return { title, body };
 }
 
