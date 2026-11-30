@@ -1354,7 +1354,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const syncUserRow = async (user: User) => {
     if (!supabase) return;
     try {
-      await supabase.from("af_users").upsert({
+      const baseRow = {
         id: user.id,
         name: user.name,
         initials: user.initials,
@@ -1362,10 +1362,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         role: user.role,
         institution: user.institution,
         student_id: user.studentId ?? null,
+      };
+      const { error } = await supabase.from("af_users").upsert({
+        ...baseRow,
         password: user.password ?? null,
       });
-    } catch {
-      // ignore if af_users table/RLS isn't ready; af_app_state still syncs
+      if (error && error.message?.toLowerCase().includes("password")) {
+        await supabase.from("af_users").upsert(baseRow);
+      } else if (error) {
+        console.warn("[AcademiaFlow] af_users upsert failed:", error.message);
+      }
+    } catch (err) {
+      console.warn("[AcademiaFlow] af_users sync error:", err);
     }
   };
 
