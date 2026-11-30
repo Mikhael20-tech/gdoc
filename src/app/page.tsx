@@ -65,29 +65,12 @@ export default function LandingPage() {
               </svg>
             )}
           </button>
-          {hydrated && isAuthenticated ? (
-            <Link
-              href={dashboardHref}
-              className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
-            >
-              {isId ? `Dashboard (${currentUser.name}) →` : `Dashboard (${currentUser.name}) →`}
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/auth/sign-in"
-                className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-              >
-                {isId ? "Masuk" : "Sign in"}
-              </Link>
-              <Link
-                href="/auth/sign-up"
-                className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
-              >
-                {isId ? "Mulai" : "Get started"}
-              </Link>
-            </>
-          )}
+          <Link
+            href="/auth/sign-in"
+            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
+          >
+            {isId ? "Masuk" : "Sign in"}
+          </Link>
         </div>
       </header>
 
@@ -107,32 +90,6 @@ export default function LandingPage() {
               ? "AcademiaFlow menggantikan grup chat yang kabur dengan rantai estafet yang jelas. Setiap sub-tugas memiliki satu pemegang yang bertanggung jawab, tenggat, dan jejak bukti. Serah-terima harus diterima, dan dosen melihat linimasa kontribusi yang nyata."
               : "AcademiaFlow replaces vague group chats with an explicit relay chain. Every sub-task has one accountable holder, a due date, and an evidence trail. Handovers must be accepted, and lecturers see real contribution timelines."}
           </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {hydrated && isAuthenticated ? (
-              <Link
-                href={dashboardHref}
-                className="min-h-[38px] px-5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
-              >
-                {isId ? `Buka Dashboard (${currentUser.name}) →` : `Open Dashboard (${currentUser.name}) →`}
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/auth/sign-in"
-                  className="min-h-[38px] px-5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
-                >
-                  {isId ? "Masuk ke akun" : "Sign in"}
-                </Link>
-                <Link
-                  href="/auth/sign-up"
-                  className="min-h-[38px] px-5 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-                >
-                  {isId ? "Buat akun baru" : "Create account"}
-                </Link>
-              </>
-            )}
-          </div>
         </section>
 
         {/* 4-step How it works (G4) */}
