@@ -60,13 +60,6 @@ export default function GroupWorkspacePage() {
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
 
-  // A5: ensure modal/drawer states always start closed on mount
-  useEffect(() => {
-    setHandoverOpen(false);
-    setSelectedSubtaskId(null);
-    setReportOpen(false);
-  }, []);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

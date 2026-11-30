@@ -77,7 +77,7 @@ export function computeContribution(
   // Largest-remainder method so sum is exactly 100%
   const exactPcts = rawPoints.map((r) => (r.weightSum / totalWeight) * 100);
   const floored = exactPcts.map((p) => Math.floor(p));
-  let remainder = 100 - floored.reduce((a, b) => a + b, 0);
+  const remainder = 100 - floored.reduce((a, b) => a + b, 0);
 
   const remainders = exactPcts
     .map((p, idx) => ({ idx, frac: p - floored[idx] }))

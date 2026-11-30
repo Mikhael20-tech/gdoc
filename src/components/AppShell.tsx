@@ -28,7 +28,6 @@ export function AppShell({
     toggleTheme,
     toggleLang,
     switchUser,
-    showToast,
     markNotificationRead,
     markAllNotificationsRead,
     resetDemoData,

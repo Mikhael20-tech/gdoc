@@ -109,18 +109,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const skipNextRemotePush = useRef(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as AppState;
-        if (parsed && parsed.users && parsed.courses) {
-          setState(parsed);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as AppState;
+          if (parsed && parsed.users && parsed.courses) {
+            setState(parsed);
+          }
         }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
-    setHydrated(true);
+      setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Load initial state from Supabase & subscribe to Realtime updates
