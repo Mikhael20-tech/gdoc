@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
 import { User } from "@/lib/types";
@@ -177,14 +176,12 @@ function ProfileEditor({
 }
 
 export default function SettingsPage() {
-  const router = useRouter();
   const {
     state,
     currentUser,
     dbStatus,
     setTheme,
     setLang,
-    switchUser,
     updateProfile,
     deleteAccount,
     signOut,
@@ -265,47 +262,33 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="py-5 flex flex-col gap-3">
+        <div className="py-5 flex items-center justify-between gap-4">
           <div>
             <div className="text-[14px] font-medium">
-              {isId ? "Daftar akun tersinkronisasi" : "Synced accounts"}
+              {isId ? "Akun aktif" : "Active account"}
             </div>
             <div className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isId
-                ? `Sedang masuk sebagai ${currentUser.name} (${currentUser.role}). Pilih akun untuk beralih cepat.`
-                : `Currently signed in as ${currentUser.name} (${currentUser.role}). Click any account to switch.`}
+                ? `Masuk sebagai ${currentUser.name} (${currentUser.email}).`
+                : `Signed in as ${currentUser.name} (${currentUser.email}).`}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {state.users.map((u) => {
-              const isActive = u.id === currentUser.id;
-              return (
-                <div key={u.id} className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchUser(u.id);
-                      router.push(u.role === "lecturer" ? "/lecturer" : "/student");
-                    }}
-                    className={`h-8 px-3 rounded-lg border text-[12px] ${
-                      isActive
-                        ? "border-baton-amber text-baton-amber-light dark:text-baton-amber font-medium"
-                        : "border-light-border dark:border-dark-border"
-                    }`}
-                  >
-                    {u.name} ({u.role === "lecturer" ? (isId ? "Dosen" : "Lecturer") : isId ? "Mhs" : "Student"})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteAccount(u.id)}
-                    title={isId ? "Hapus akun" : "Delete account"}
-                    className="h-8 px-2 rounded-lg border border-status-overdue/40 text-status-overdue text-[11px] hover:bg-status-overdue/10"
-                  >
-                    ✕
-                  </button>
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/auth/sign-in"
+              className="h-8 px-3 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border text-[12px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+            >
+              {isId ? "Ganti akun" : "Switch account"}
+            </Link>
+            {currentUser.id && (
+              <button
+                type="button"
+                onClick={() => deleteAccount(currentUser.id)}
+                className="h-8 px-3 rounded-lg border border-status-overdue/40 text-status-overdue text-[12px] hover:bg-status-overdue/10"
+              >
+                {isId ? "Hapus akun" : "Delete account"}
+              </button>
+            )}
           </div>
         </div>
 

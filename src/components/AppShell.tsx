@@ -26,6 +26,8 @@ export function AppShell({
   const router = useRouter();
   const {
     state,
+    hydrated,
+    isAuthenticated,
     currentUser,
     toggleTheme,
     toggleLang,
@@ -33,6 +35,12 @@ export function AppShell({
     markAllNotificationsRead,
     signOut,
   } = useApp();
+
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) {
+      router.replace("/auth/sign-in");
+    }
+  }, [hydrated, isAuthenticated, router]);
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

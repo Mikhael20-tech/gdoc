@@ -20,7 +20,7 @@ import {
 
 const DEMO_STORAGE_KEY = "af:demo";
 const DEMO_VERSION_KEY = "af:demo:version";
-const DEMO_VERSION = "5";
+const DEMO_VERSION = "6";
 const PREFS_STORAGE_KEY = "af:prefs";
 
 const GUEST_USER: User = {
@@ -1433,6 +1433,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       currentUserId: newUser.id,
     };
     setState(nextState);
+    try {
+      const { theme: _t, lang: _l, ...demoOnly } = nextState;
+      void _t;
+      void _l;
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoOnly));
+    } catch {
+      // ignore storage errors
+    }
     await syncUserRow(newUser);
     if (supabase && dbStatus === "connected") {
       await supabase.from("af_app_state").upsert({
@@ -1443,8 +1451,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     showToast(
       state.lang === "ID"
-        ? `Akun ${newUser.name} dibuat & disinkronkan`
-        : `Account ${newUser.name} created & synced`
+        ? `Akun ${newUser.name} dibuat`
+        : `Account ${newUser.name} created`
     );
     return { ok: true, user: newUser };
   };
@@ -1454,7 +1462,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     password
   ) => {
     const cleanEmail = email.trim().toLowerCase();
-    let usersPool = state.users;
+    const mergedMap = new Map<string, User>();
+    for (const u of INITIAL_STATE.users) mergedMap.set(u.email.toLowerCase(), u);
+    for (const u of state.users) mergedMap.set(u.email.toLowerCase(), u);
 
     // Refresh from Supabase first so accounts created on other devices are found
     if (supabase) {
@@ -1466,10 +1476,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .maybeSingle();
         const remote = data?.payload as AppState | undefined;
         if (remote?.users?.length) {
-          usersPool = remote.users;
+          for (const u of remote.users) {
+            mergedMap.set(u.email.toLowerCase(), u);
+          }
+          const mergedUsers = Array.from(mergedMap.values());
           skipNextRemotePush.current = true;
           setState((prev) => ({
             ...remote,
+            users: mergedUsers,
             currentUserId: prev.currentUserId,
             theme: prev.theme,
             lang: prev.lang,
@@ -1480,9 +1494,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const found = usersPool.find(
-      (u) => u.email.trim().toLowerCase() === cleanEmail
-    );
+    const found = mergedMap.get(cleanEmail);
     if (!found) {
       return {
         ok: false,
