@@ -53,7 +53,7 @@ export function SelectField({
           sideOffset={6}
           className="z-[90] min-w-[var(--radix-select-trigger-width)] max-h-64 overflow-hidden rounded-2xl border glass-elevated p-1.5 animate-modal-pop"
         >
-          <Select.Viewport className="flex flex-col gap-0.5">
+          <Select.Viewport className="flex flex-col gap-0.5 overscroll-contain">
             {options.map((opt) => (
               <Select.Item
                 key={opt.value}

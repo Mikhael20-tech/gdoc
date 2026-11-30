@@ -122,11 +122,12 @@ export default function StudentCoursesPage() {
 
       {joinOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
           onClick={() => setJoinOpen(false)}
         >
           <div
-            className="animate-modal-pop w-full max-w-[440px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[440px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-[16px] font-semibold">

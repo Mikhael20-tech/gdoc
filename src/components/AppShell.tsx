@@ -423,7 +423,8 @@ export function AppShell({
       <div className="flex flex-1">
         {mobileMenuOpen && (
           <div
-            className="animate-backdrop-fade fixed inset-0 top-[52px] z-30 bg-black/40 backdrop-blur-xs lg:hidden"
+            data-scroll-lock="true"
+            className="animate-backdrop-fade fixed inset-0 top-[52px] z-30 bg-black/40 backdrop-blur-xs lg:hidden overscroll-contain"
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -657,11 +658,12 @@ export function AppShell({
       {/* Notifications Right Drawer */}
       {notifOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setNotifOpen(false)}
         >
           <div
-            className="animate-drawer-right w-full max-w-[380px] h-full glass-elevated border-l flex flex-col"
+            className="animate-drawer-right w-full max-w-[380px] h-full glass-elevated border-l flex flex-col overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-[52px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between">
@@ -733,11 +735,12 @@ export function AppShell({
       {/* Command Search Modal (⌘K) */}
       {searchOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/45 backdrop-blur-sm"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/45 backdrop-blur-sm overscroll-contain"
           onClick={() => setSearchOpen(false)}
         >
           <div
-            className="animate-modal-pop w-full max-w-[480px] rounded-2xl border glass-elevated overflow-hidden"
+            className="animate-modal-pop w-full max-w-[480px] rounded-2xl border glass-elevated overflow-hidden overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-light-border dark:border-dark-border flex items-center gap-2">

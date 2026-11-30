@@ -478,11 +478,12 @@ export default function GroupWorkspacePage() {
       {/* Sub-task Detail Drawer (A6 + A3) */}
       {selectedSubtask && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setSelectedSubtaskId(null)}
         >
           <div
-            className="animate-drawer-right w-full max-w-[460px] h-full glass-elevated border-l p-6 flex flex-col gap-5 overflow-y-auto"
+            className="animate-drawer-right w-full max-w-[460px] h-full glass-elevated border-l p-6 flex flex-col gap-5 overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 pb-4 border-b border-light-border dark:border-dark-border">
@@ -682,11 +683,12 @@ export default function GroupWorkspacePage() {
       {/* Hand Over Baton Modal (A2: locked subtask + auto next recipient) */}
       {handoverOpen && lockedSubtask && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
           onClick={() => setHandoverOpen(false)}
         >
           <div
-            className="animate-modal-pop w-full max-w-[480px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
+            className="animate-modal-pop w-full max-w-[480px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -817,11 +819,12 @@ export default function GroupWorkspacePage() {
       {/* Report Inactive Member Drawer (E1 + B3) */}
       {reportOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+          data-scroll-lock="true"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setReportOpen(false)}
         >
           <div
-            className="animate-drawer-right w-full max-w-[440px] h-full glass-elevated border-l p-6 flex flex-col gap-4 overflow-y-auto"
+            className="animate-drawer-right w-full max-w-[440px] h-full glass-elevated border-l p-6 flex flex-col gap-4 overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">

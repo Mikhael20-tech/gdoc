@@ -49,6 +49,13 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+  }
+
+  html:has([data-scroll-lock="true"]),
+  body:has([data-scroll-lock="true"]) {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
   }
 
   body {
