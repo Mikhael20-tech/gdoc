@@ -136,7 +136,7 @@
 }
 
 .dark .glass-elevated {
-  background: rgba(24, 26, 30, 0.84);
+  background: rgba(24, 26, 30, 0.96);
   backdrop-filter: blur(30px) saturate(200%);
   -webkit-backdrop-filter: blur(30px) saturate(200%);
   border-color: rgba(255, 255, 255, 0.12);

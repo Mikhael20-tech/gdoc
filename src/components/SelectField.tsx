@@ -51,7 +51,7 @@ export function SelectField({
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[90] min-w-[var(--radix-select-trigger-width)] max-h-64 overflow-hidden rounded-2xl border glass-elevated p-1.5 animate-modal-pop"
+          className="z-[90] min-w-[var(--radix-select-trigger-width)] max-h-64 overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-white dark:bg-[#181A1E] shadow-2xl p-1.5 animate-modal-pop"
         >
           <Select.Viewport className="flex flex-col gap-0.5 overscroll-contain">
             {options.map((opt) => (

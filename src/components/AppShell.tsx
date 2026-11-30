@@ -358,7 +358,7 @@ export function AppShell({
                   aria-hidden="true"
                   onClick={() => setUserMenuOpen(false)}
                 />
-                <div className="animate-modal-pop absolute right-0 mt-2 w-64 rounded-2xl border glass-elevated p-2 z-50">
+                <div className="animate-modal-pop absolute right-0 mt-2 w-64 rounded-2xl border border-light-border dark:border-dark-border bg-white dark:bg-[#181A1E] shadow-2xl p-2 z-50">
                 <div className="px-2.5 py-2 border-b border-light-border dark:border-dark-border">
                   <div className="text-[13px] font-medium text-light-on-surface dark:text-dark-on-surface truncate">
                     {currentUser.name}
@@ -375,13 +375,16 @@ export function AppShell({
                   >
                     {state.lang === "ID" ? "Pengaturan & Profil" : "Settings & Profile"}
                   </Link>
-                  <Link
-                    href="/auth/sign-in"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="block px-2.5 py-1.5 rounded-lg text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      signOut();
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                   >
                     {state.lang === "ID" ? "Ganti akun" : "Switch account"}
-                  </Link>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -545,7 +548,7 @@ export function AppShell({
                   aria-hidden="true"
                   onClick={() => setSidebarProfileOpen(false)}
                 />
-                <div className="animate-modal-pop absolute left-0 bottom-full mb-2 min-w-[224px] rounded-2xl border glass-elevated p-2 z-50">
+                <div className="animate-modal-pop absolute left-0 bottom-full mb-2 min-w-[224px] rounded-2xl border border-light-border dark:border-dark-border bg-white dark:bg-[#181A1E] shadow-2xl p-2 z-50">
                   <Link
                     href="/settings"
                     onClick={() => {
@@ -556,16 +559,17 @@ export function AppShell({
                   >
                     {state.lang === "ID" ? "Pengaturan & Profil" : "Settings & Profile"}
                   </Link>
-                  <Link
-                    href="/auth/sign-in"
+                  <button
+                    type="button"
                     onClick={() => {
                       setSidebarProfileOpen(false);
                       setMobileMenuOpen(false);
+                      signOut();
                     }}
-                    className="block px-2.5 py-1.5 rounded-lg text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                   >
                     {state.lang === "ID" ? "Ganti akun" : "Switch account"}
-                  </Link>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
