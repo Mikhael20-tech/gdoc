@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { SelectField } from "@/components/SelectField";
@@ -12,7 +13,7 @@ export default function NewGroupAssignmentPage() {
   const isId = state.lang === "ID";
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [courseId, setCourseId] = useState(state.courses[0]?.id ?? "c-if2240");
+  const [courseId, setCourseId] = useState(state.courses[0]?.id ?? "");
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("2026-12-22");
   const [description, setDescription] = useState("");
@@ -27,7 +28,32 @@ export default function NewGroupAssignmentPage() {
 
   const selectedCourse =
     state.courses.find((c) => c.id === courseId) ?? state.courses[0];
-  const previewGroups = state.groups.filter((g) => g.courseId === selectedCourse.id);
+  const previewGroups = selectedCourse
+    ? state.groups.filter((g) => g.courseId === selectedCourse.id)
+    : [];
+
+  if (!selectedCourse) {
+    return (
+      <AppShell breadcrumb={isId ? "Tugas kelompok baru" : "New group assignment"}>
+        <section className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-3">
+          <h1 className="text-[18px] font-semibold">
+            {isId ? "Buat mata kuliah terlebih dahulu" : "Create a course first"}
+          </h1>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+            {isId
+              ? "Anda perlu minimal satu mata kuliah sebelum dapat mempublikasikan tugas kelompok baru."
+              : "You need at least one course before publishing a new group assignment."}
+          </p>
+          <Link
+            href="/lecturer"
+            className="mt-1 min-h-[36px] px-4 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+          >
+            {isId ? "← Buka Beranda Dosen" : "← Go to Lecturer Dashboard"}
+          </Link>
+        </section>
+      </AppShell>
+    );
+  }
 
   const handleNext = () => {
     if (step === 1) {
@@ -124,7 +150,7 @@ export default function NewGroupAssignmentPage() {
               </label>
               <SelectField
                 ariaLabel={isId ? "Mata kuliah" : "Course"}
-                value={courseId}
+                value={selectedCourse.id}
                 onValueChange={setCourseId}
                 className="w-full"
                 options={state.courses.map((c) => ({

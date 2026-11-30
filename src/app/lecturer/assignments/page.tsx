@@ -58,6 +58,25 @@ export default function LecturerAssignmentsPage() {
       </section>
 
       {/* Assignment Selector Cards */}
+      {state.assignments.length === 0 ? (
+        <section className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-3">
+          <h2 className="text-[16px] font-semibold">
+            {isId ? "Belum ada tugas kelompok" : "No group assignments yet"}
+          </h2>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+            {isId
+              ? "Buat mata kuliah terlebih dahulu lalu publikasikan tugas kelompok baru untuk mulai melacak rantai estafet mahasiswa."
+              : "Create a course first and publish a new group assignment to start tracking student relay chains."}
+          </p>
+          <Link
+            href="/lecturer/assignments/new"
+            className="mt-1 min-h-[36px] px-4 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+          >
+            {isId ? "+ Tugas kelompok baru" : "+ New group assignment"}
+          </Link>
+        </section>
+      ) : (
+      <>
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {state.assignments.map((a) => {
           const groupsForA = state.groups.filter(
@@ -242,6 +261,8 @@ export default function LecturerAssignmentsPage() {
           </div>
         )}
       </section>
+      </>
+      )}
     </AppShell>
   );
 }

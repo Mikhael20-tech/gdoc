@@ -265,7 +265,7 @@ export function AppShell({
           </button>
 
           <Link
-            href="/"
+            href={isAuthenticated ? (isLecturer ? "/lecturer" : "/student") : "/"}
             className="flex items-center gap-2 text-light-on-surface dark:text-dark-on-surface shrink-0 focus-visible:outline-none"
           >
             <AcademiaFlowLogo className="w-5 h-5 shrink-0 text-[#081833] dark:text-white" />

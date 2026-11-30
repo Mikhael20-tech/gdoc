@@ -25,14 +25,18 @@ export default function LecturerDashboardPage() {
   const [createdCourse, setCreatedCourse] = useState<Course | null>(null);
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    state.courses[0]?.id ?? "c-if2240"
+    state.courses[0]?.id ?? ""
   );
   const selectedCourse =
     state.courses.find((c) => c.id === selectedCourseId) ?? state.courses[0];
-  const courseGroups = state.groups.filter((g) => g.courseId === selectedCourse.id);
-  const openReports = state.reports.filter(
-    (r) => r.status === "open" && r.courseCode === selectedCourse.code
-  ).length;
+  const courseGroups = selectedCourse
+    ? state.groups.filter((g) => g.courseId === selectedCourse.id)
+    : [];
+  const openReports = selectedCourse
+    ? state.reports.filter(
+        (r) => r.status === "open" && r.courseCode === selectedCourse.code
+      ).length
+    : state.reports.filter((r) => r.status === "open").length;
   const attentionGroups = courseGroups.filter((g) => g.health !== "on_track");
   const stalledOnlyCount = courseGroups.filter((g) => g.health === "stalled").length;
   const overdueOnlyCount = courseGroups.filter((g) => g.health === "overdue").length;
@@ -100,23 +104,29 @@ export default function LecturerDashboardPage() {
 
       {/* Course Selector for KPI & Needs Attention (Tugas 4, Option A) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isId ? "Filter mata kuliah:" : "Course filter:"}
+        {selectedCourse ? (
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isId ? "Filter mata kuliah:" : "Course filter:"}
+            </span>
+            <SelectField
+              ariaLabel="Course filter"
+              size="sm"
+              value={selectedCourse.id}
+              onValueChange={setSelectedCourseId}
+              options={state.courses.map((c) => ({
+                value: c.id,
+                label: `${c.code} · ${c.title}`,
+              }))}
+            />
+          </div>
+        ) : (
+          <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId ? "Belum ada mata kuliah terdaftar." : "No courses created yet."}
           </span>
-          <SelectField
-            ariaLabel="Course filter"
-            size="sm"
-            value={selectedCourse.id}
-            onValueChange={setSelectedCourseId}
-            options={state.courses.map((c) => ({
-              value: c.id,
-              label: `${c.code} · ${c.title}`,
-            }))}
-          />
-        </div>
+        )}
         <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {selectedCourse.studentCount} {isId ? "mahasiswa" : "students"} ·{" "}
+          {selectedCourse?.studentCount ?? 0} {isId ? "mahasiswa" : "students"} ·{" "}
           {totalGroupsCount} {isId ? "kelompok" : "groups"}
         </span>
       </div>
@@ -197,10 +207,20 @@ export default function LecturerDashboardPage() {
             {isId ? "Perlu perhatian" : "Needs attention"}
           </h2>
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {selectedCourse.code} · {selectedCourse.title}
+            {selectedCourse
+              ? `${selectedCourse.code} · ${selectedCourse.title}`
+              : isId
+              ? "Belum ada mata kuliah"
+              : "No courses yet"}
           </span>
         </div>
-        {attentionGroups.length === 0 ? (
+        {!selectedCourse ? (
+          <div className="py-8 text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId
+              ? "Buat mata kuliah baru untuk mulai memantau status kelompok mahasiswa."
+              : "Create a course to start monitoring student group health."}
+          </div>
+        ) : attentionGroups.length === 0 ? (
           <div className="py-8 text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isId
               ? "Semua kelompok di mata kuliah ini berjalan lancar."
@@ -280,6 +300,26 @@ export default function LecturerDashboardPage() {
           <h2 className="text-[15px] font-semibold">
             {isId ? "Mata kuliah" : "Courses"}
           </h2>
+          {state.courses.length === 0 ? (
+            <div className="py-6 flex flex-col items-start gap-3">
+              <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isId
+                  ? "Belum ada mata kuliah. Klik \"Mata kuliah baru\" untuk membuat kelas dan membagikan kode bergabung."
+                  : "No courses yet. Click \"New course\" to create a class and share its join code."}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedCourse(null);
+                  setCreateError("");
+                  setCreateOpen(true);
+                }}
+                className="min-h-[34px] px-3.5 rounded-xl border border-light-border dark:border-dark-border text-[12px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+              >
+                {isId ? "+ Mata kuliah baru" : "+ New course"}
+              </button>
+            </div>
+          ) : (
           <ul className="divide-y divide-light-border dark:divide-dark-border">
             {state.courses.map((c) => (
               <li
@@ -310,12 +350,18 @@ export default function LecturerDashboardPage() {
               </li>
             ))}
           </ul>
+          )}
         </section>
 
         <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold">
             {isId ? "Aktivitas terbaru" : "Recent activity"}
           </h2>
+          {state.activities.length === 0 ? (
+            <p className="py-6 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isId ? "Belum ada aktivitas terbaru." : "No recent activity yet."}
+            </p>
+          ) : (
           <div className="divide-y divide-light-border dark:divide-dark-border">
             {state.activities.slice(0, 4).map((act) => {
               const loc = localizeActivityEvent(act, state.lang);
@@ -335,6 +381,7 @@ export default function LecturerDashboardPage() {
               );
             })}
           </div>
+          )}
         </section>
       </div>
 

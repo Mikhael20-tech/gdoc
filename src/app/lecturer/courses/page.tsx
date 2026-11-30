@@ -21,7 +21,9 @@ function LecturerCoursesContent() {
   const courseParam = searchParams.get("course");
   const course =
     state.courses.find((c) => c.id === courseParam) ?? state.courses[0];
-  const courseGroups = state.groups.filter((g) => g.courseId === course.id);
+  const courseGroups = course
+    ? state.groups.filter((g) => g.courseId === course.id)
+    : [];
   const courseStudents = courseGroups.flatMap((g) =>
     g.members.map((m) => ({ ...m, groupName: g.name }))
   );
@@ -37,6 +39,30 @@ function LecturerCoursesContent() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  if (!course) {
+    const isId = state.lang === "ID";
+    return (
+      <AppShell breadcrumb={isId ? "Mata kuliah" : "Courses"}>
+        <section className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-3">
+          <h1 className="text-[18px] font-semibold">
+            {isId ? "Belum ada mata kuliah" : "No courses yet"}
+          </h1>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+            {isId
+              ? "Buat mata kuliah pertama Anda di Beranda Dosen untuk mendapatkan kode bergabung dan mulai memantau kelompok."
+              : "Create your first course on the Lecturer Dashboard to get a join code and start tracking groups."}
+          </p>
+          <Link
+            href="/lecturer"
+            className="mt-1 min-h-[36px] px-4 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+          >
+            {isId ? "← Buka Beranda Dosen" : "← Go to Lecturer Dashboard"}
+          </Link>
+        </section>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell breadcrumb={`${course.code} · ${course.title}`}>

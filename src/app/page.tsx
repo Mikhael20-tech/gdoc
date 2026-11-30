@@ -5,8 +5,9 @@ import { useApp } from "@/lib/store";
 import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
 
 export default function LandingPage() {
-  const { state, isAuthenticated, currentUser, toggleTheme, toggleLang } = useApp();
+  const { state, hydrated, isAuthenticated, currentUser, toggleTheme, toggleLang } = useApp();
   const isId = state.lang === "ID";
+  const dashboardHref = currentUser.role === "lecturer" ? "/lecturer" : "/student";
 
   return (
     <div className="min-h-screen flex flex-col relative bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background overflow-x-hidden">
@@ -47,18 +48,29 @@ export default function LandingPage() {
               </svg>
             )}
           </button>
-          <Link
-            href="/auth/sign-in"
-            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-          >
-            {isId ? "Masuk" : "Sign in"}
-          </Link>
-          <Link
-            href="/auth/sign-up"
-            className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
-          >
-            {isId ? "Mulai" : "Get started"}
-          </Link>
+          {hydrated && isAuthenticated ? (
+            <Link
+              href={dashboardHref}
+              className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
+            >
+              {isId ? `Dashboard (${currentUser.name}) →` : `Dashboard (${currentUser.name}) →`}
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/auth/sign-in"
+                className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+              >
+                {isId ? "Masuk" : "Sign in"}
+              </Link>
+              <Link
+                href="/auth/sign-up"
+                className="min-h-[32px] px-2.5 sm:px-3 inline-flex items-center rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[12px] sm:text-[13px] font-medium whitespace-nowrap hover:opacity-90"
+              >
+                {isId ? "Mulai" : "Get started"}
+              </Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -80,9 +92,9 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            {isAuthenticated ? (
+            {hydrated && isAuthenticated ? (
               <Link
-                href={currentUser.role === "lecturer" ? "/lecturer" : "/student"}
+                href={dashboardHref}
                 className="min-h-[38px] px-5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
               >
                 {isId ? `Buka Dashboard (${currentUser.name}) →` : `Open Dashboard (${currentUser.name}) →`}
