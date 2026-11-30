@@ -223,14 +223,38 @@ function ThesisContent() {
       </section>
 
       {/* Chapter Relay List */}
-      <section className="bento-card rounded-3xl border p-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold">
-            {isId ? "Rantai estafet bab skripsi" : "Thesis chapter relay chain"}
-          </h2>
-          <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {approvedCount}/{chapters.length} {isId ? "selesai" : "approved"}
-          </span>
+      <section className="bento-card rounded-3xl border p-6 flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold">
+              {isId ? "Rantai estafet bab skripsi" : "Thesis chapter relay chain"}
+            </h2>
+            <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {approvedCount}/{chapters.length} {isId ? "selesai" : "approved"}
+            </span>
+          </div>
+
+          {/* 5-Chapter Mini Stepper */}
+          <div className="grid grid-cols-5 gap-2">
+            {chapters.map((ch) => {
+              const barColor =
+                ch.status === "approved"
+                  ? "bg-status-done"
+                  : ch.status === "in_review" || ch.status === "drafting"
+                  ? "bg-baton-amber"
+                  : ch.status === "revision"
+                  ? "bg-status-returned"
+                  : "bg-light-border dark:bg-dark-border";
+              return (
+                <div key={`step-${ch.id}`} className="flex flex-col gap-1.5">
+                  <div className={`h-1.5 rounded-full transition-all duration-300 ${barColor}`} />
+                  <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {isId ? `Bab ${ch.order}` : `Ch. ${ch.order}`}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex flex-col divide-y divide-light-border dark:divide-dark-border">
@@ -241,30 +265,43 @@ function ThesisContent() {
             const canAdvisorReview =
               isAdvisorView && ch.status === "in_review";
 
+            const localizedUpdated = !isId
+              ? ch.updatedAt
+              : ch.updatedAt
+                  .replace(/^Waiting for Chapter (\d+) approval$/, "Menunggu persetujuan Bab $1")
+                  .replace(/^Waiting on Chapter (\d+)$/, "Menunggu Bab $1")
+                  .replace("Submitted just now", "Baru saja dikirim")
+                  .replace("Approved just now", "Baru saja disetujui")
+                  .replace("Unlocked for drafting", "Terbuka untuk ditulis")
+                  .replace("Revision requested", "Perlu revisi")
+                  .replace(/Dec/g, "Des");
+
             return (
               <div
                 key={ch.id}
-                className="py-4 flex flex-col gap-3"
+                className="py-4 first:pt-2 last:pb-1 flex flex-col gap-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-                        0{ch.order}
-                      </span>
-                      <span className="text-[14px] font-semibold">
-                        {isId ? ch.titleId : ch.titleEn}
-                      </span>
-                      <StatusDot
-                        status={mapThesisStatusToSubtask(ch.status)}
-                        lang={state.lang}
-                        customLabel={statusLabel(ch.status)}
-                      />
-                    </div>
-                    <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isId ? "Tenggat" : "Due"} {localizeDateText(ch.dueDate, state.lang)} ·{" "}
-                      {localizeDateText(ch.updatedAt, state.lang)}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="w-7 h-7 rounded-xl border border-light-border dark:border-dark-border bg-light-surface-elevated/70 dark:bg-dark-surface-elevated/70 font-mono text-[12px] font-medium inline-flex items-center justify-center shrink-0 mt-0.5">
+                      0{ch.order}
                     </span>
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[14px] font-semibold">
+                          {isId ? ch.titleId : ch.titleEn}
+                        </span>
+                        <StatusDot
+                          status={mapThesisStatusToSubtask(ch.status)}
+                          lang={state.lang}
+                          customLabel={statusLabel(ch.status)}
+                        />
+                      </div>
+                      <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isId ? "Tenggat" : "Due"} {localizeDateText(ch.dueDate, state.lang)} ·{" "}
+                        {localizedUpdated}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -321,7 +358,7 @@ function ThesisContent() {
                 </div>
 
                 {(ch.studentNote || ch.draftUrl || ch.advisorNote) && (
-                  <div className="pl-6 flex flex-col gap-1.5 text-[12px]">
+                  <div className="sm:ml-10 p-3.5 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface-elevated/60 dark:bg-dark-surface-elevated/50 flex flex-col gap-1.5 text-[12px]">
                     {ch.draftUrl && (
                       <div>
                         <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant mr-2">

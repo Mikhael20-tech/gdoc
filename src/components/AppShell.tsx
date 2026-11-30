@@ -229,7 +229,7 @@ export function AppShell({
       </div>
 
       {/* Top Bar (52px) */}
-      <header className="sticky top-0 z-30 h-[52px] glass border-b px-4 lg:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-[52px] bg-white/95 dark:bg-[#141518]/92 backdrop-blur-xl border-b border-light-border dark:border-dark-border px-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
