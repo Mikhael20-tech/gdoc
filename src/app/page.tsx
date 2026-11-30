@@ -1,13 +1,30 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
 import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
 
 export default function LandingPage() {
+  const router = useRouter();
   const { state, hydrated, isAuthenticated, currentUser, toggleTheme, toggleLang } = useApp();
   const isId = state.lang === "ID";
   const dashboardHref = currentUser.role === "lecturer" ? "/lecturer" : "/student";
+
+  useEffect(() => {
+    if (hydrated && isAuthenticated) {
+      router.replace(dashboardHref);
+    }
+  }, [hydrated, isAuthenticated, dashboardHref, router]);
+
+  if (!hydrated || isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-light-background dark:bg-dark-background flex items-center justify-center">
+        <div className="w-6 h-6 rounded-full border-2 border-light-border dark:border-dark-border border-t-baton-amber animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col relative bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background overflow-x-hidden">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
@@ -9,7 +9,7 @@ import { UserRole } from "@/lib/types";
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { state, registerUser } = useApp();
+  const { state, hydrated, isAuthenticated, currentUser, registerUser } = useApp();
   const isId = state.lang === "ID";
   const [step, setStep] = useState<1 | 2>(1);
   const [role, setRole] = useState<UserRole>("student");
@@ -21,6 +21,12 @@ export default function SignUpPage() {
   const [nameError, setNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (hydrated && isAuthenticated && !submitting) {
+      router.replace(currentUser.role === "lecturer" ? "/lecturer" : "/student");
+    }
+  }, [hydrated, isAuthenticated, currentUser.role, submitting, router]);
 
   const handleFinish = async (e: React.FormEvent) => {
     e.preventDefault();

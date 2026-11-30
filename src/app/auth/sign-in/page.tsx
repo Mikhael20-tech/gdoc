@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
@@ -8,12 +8,18 @@ import { useApp } from "@/lib/store";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { state, signInWithEmail } = useApp();
+  const { state, hydrated, isAuthenticated, currentUser, signInWithEmail } = useApp();
   const isId = state.lang === "ID";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (hydrated && isAuthenticated && !submitting) {
+      router.replace(currentUser.role === "lecturer" ? "/lecturer" : "/student");
+    }
+  }, [hydrated, isAuthenticated, currentUser.role, submitting, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
