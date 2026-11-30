@@ -10,8 +10,33 @@ create table if not exists public.af_users (
   role text not null check (role in ('student', 'lecturer')),
   institution text not null,
   student_id text,
+  password text,
   created_at timestamptz default now()
 );
+
+alter table public.af_users add column if not exists password text;
+alter table public.af_users enable row level security;
+
+drop policy if exists "Allow anon read af_users" on public.af_users;
+create policy "Allow anon read af_users"
+  on public.af_users for select
+  using (true);
+
+drop policy if exists "Allow anon insert af_users" on public.af_users;
+create policy "Allow anon insert af_users"
+  on public.af_users for insert
+  with check (true);
+
+drop policy if exists "Allow anon update af_users" on public.af_users;
+create policy "Allow anon update af_users"
+  on public.af_users for update
+  using (true)
+  with check (true);
+
+drop policy if exists "Allow anon delete af_users" on public.af_users;
+create policy "Allow anon delete af_users"
+  on public.af_users for delete
+  using (true);
 
 create table if not exists public.af_courses (
   id text primary key,

@@ -15,6 +15,7 @@ import {
   Subtask,
   ThemeMode,
   User,
+  UserRole,
 } from "./types";
 
 const DEMO_STORAGE_KEY = "af:demo";
@@ -77,6 +78,26 @@ interface AppContextValue {
   returnThesisChapter: (chapterId: string, advisorNote: string) => void;
   resetDemoData: () => void;
   consumeSuppressGuardToast: () => boolean;
+  registerUser: (input: {
+    name: string;
+    email: string;
+    role: UserRole;
+    institution: string;
+    studentId?: string;
+    password?: string;
+  }) => Promise<{ ok: boolean; error?: string; user?: User }>;
+  signInWithEmail: (
+    email: string,
+    password?: string
+  ) => Promise<{ ok: boolean; error?: string; user?: User }>;
+  updateProfile: (updates: {
+    name: string;
+    email: string;
+    institution: string;
+    studentId?: string;
+    password?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  deleteAccount: (userId: string) => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -1303,6 +1324,280 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const computeInitials = (fullName: string) => {
+    const parts = fullName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return "AF";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  };
+
+  const syncUserRow = async (user: User) => {
+    if (!supabase) return;
+    try {
+      await supabase.from("af_users").upsert({
+        id: user.id,
+        name: user.name,
+        initials: user.initials,
+        email: user.email,
+        role: user.role,
+        institution: user.institution,
+        student_id: user.studentId ?? null,
+        password: user.password ?? null,
+      });
+    } catch {
+      // ignore if af_users table/RLS isn't ready; af_app_state still syncs
+    }
+  };
+
+  const registerUser: AppContextValue["registerUser"] = async (input) => {
+    const cleanEmail = input.email.trim().toLowerCase();
+    const cleanName = input.name.trim();
+    if (!cleanName || !cleanEmail.includes("@")) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Nama dan email valid wajib diisi."
+            : "Valid name and email are required.",
+      };
+    }
+
+    const exists = state.users.some(
+      (u) => u.email.trim().toLowerCase() === cleanEmail
+    );
+    if (exists) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Email sudah terdaftar. Silakan masuk."
+            : "This email is already registered. Please sign in.",
+      };
+    }
+
+    const newUser: User = {
+      id: `u-${Date.now()}`,
+      name: cleanName,
+      initials: computeInitials(cleanName),
+      email: cleanEmail,
+      role: input.role,
+      institution: input.institution.trim() || "Telkom University Surabaya",
+      studentId: input.role === "student" ? input.studentId?.trim() || undefined : undefined,
+      password: input.password?.trim() || undefined,
+    };
+
+    const nextUsers = [...state.users, newUser];
+    const nextState: AppState = {
+      ...state,
+      users: nextUsers,
+      currentUserId: newUser.id,
+    };
+    setState(nextState);
+    await syncUserRow(newUser);
+    if (supabase && dbStatus === "connected") {
+      await supabase.from("af_app_state").upsert({
+        id: SUPABASE_ROW_ID,
+        payload: nextState,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    showToast(
+      state.lang === "ID"
+        ? `Akun ${newUser.name} dibuat & disinkronkan`
+        : `Account ${newUser.name} created & synced`
+    );
+    return { ok: true, user: newUser };
+  };
+
+  const signInWithEmail: AppContextValue["signInWithEmail"] = async (
+    email,
+    password
+  ) => {
+    const cleanEmail = email.trim().toLowerCase();
+    let usersPool = state.users;
+
+    // Refresh from Supabase first so accounts created on other devices are found
+    if (supabase) {
+      try {
+        const { data } = await supabase
+          .from("af_app_state")
+          .select("payload")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+        const remote = data?.payload as AppState | undefined;
+        if (remote?.users?.length) {
+          usersPool = remote.users;
+          skipNextRemotePush.current = true;
+          setState((prev) => ({
+            ...remote,
+            currentUserId: prev.currentUserId,
+            theme: prev.theme,
+            lang: prev.lang,
+          }));
+        }
+      } catch {
+        // fallback to local pool
+      }
+    }
+
+    const found = usersPool.find(
+      (u) => u.email.trim().toLowerCase() === cleanEmail
+    );
+    if (!found) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Akun tidak ditemukan. Periksa email atau daftar akun baru."
+            : "Account not found. Check your email or create a new account.",
+      };
+    }
+
+    if (
+      found.password &&
+      password !== undefined &&
+      password !== "••••••••" &&
+      password !== found.password
+    ) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID" ? "Kata sandi tidak sesuai." : "Incorrect password.",
+      };
+    }
+
+    setState((prev) => ({ ...prev, currentUserId: found.id }));
+    showToast(
+      state.lang === "ID"
+        ? `Masuk sebagai ${found.name}`
+        : `Signed in as ${found.name}`
+    );
+    return { ok: true, user: found };
+  };
+
+  const updateProfile: AppContextValue["updateProfile"] = async (updates) => {
+    const cleanName = updates.name.trim();
+    const cleanEmail = updates.email.trim().toLowerCase();
+    if (!cleanName || !cleanEmail.includes("@")) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Nama dan email valid wajib diisi."
+            : "Valid name and email are required.",
+      };
+    }
+
+    const emailTaken = state.users.some(
+      (u) => u.id !== currentUser.id && u.email.trim().toLowerCase() === cleanEmail
+    );
+    if (emailTaken) {
+      return {
+        ok: false,
+        error:
+          state.lang === "ID"
+            ? "Email sudah digunakan akun lain."
+            : "Email is already used by another account.",
+      };
+    }
+
+    const nextInitials = computeInitials(cleanName);
+    const updatedUser: User = {
+      ...currentUser,
+      name: cleanName,
+      initials: nextInitials,
+      email: cleanEmail,
+      institution: updates.institution.trim() || currentUser.institution,
+      studentId:
+        currentUser.role === "student"
+          ? updates.studentId?.trim() || undefined
+          : undefined,
+      password:
+        updates.password && updates.password.trim().length > 0
+          ? updates.password.trim()
+          : currentUser.password,
+    };
+
+    const nextState: AppState = {
+      ...state,
+      users: state.users.map((u) => (u.id === currentUser.id ? updatedUser : u)),
+      groups: state.groups.map((g) => ({
+        ...g,
+        members: g.members.map((m) =>
+          m.id === currentUser.id
+            ? { ...m, name: cleanName, initials: nextInitials }
+            : m
+        ),
+      })),
+      subtasks: state.subtasks.map((s) => ({
+        ...s,
+        holderName: s.holderId === currentUser.id ? cleanName : s.holderName,
+        pendingToName:
+          s.pendingToId === currentUser.id ? cleanName : s.pendingToName,
+      })),
+      courses: state.courses.map((c) =>
+        c.lecturerId === currentUser.id ? { ...c, lecturerName: cleanName } : c
+      ),
+    };
+
+    setState(nextState);
+    await syncUserRow(updatedUser);
+    if (supabase && dbStatus === "connected") {
+      await supabase.from("af_app_state").upsert({
+        id: SUPABASE_ROW_ID,
+        payload: nextState,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    showToast(
+      state.lang === "ID"
+        ? "Profil disimpan & disinkronkan ke Supabase"
+        : "Profile saved & synced to Supabase"
+    );
+    return { ok: true };
+  };
+
+  const deleteAccount: AppContextValue["deleteAccount"] = async (userId) => {
+    const protectedIds = new Set(["u-raka", "u-nadia", "u-bima", "u-laras", "u-sari"]);
+    if (protectedIds.has(userId)) {
+      showToast(
+        state.lang === "ID"
+          ? "Akun demo bawaan tidak dapat dihapus"
+          : "Core demo accounts cannot be deleted"
+      );
+      return false;
+    }
+
+    const nextUsers = state.users.filter((u) => u.id !== userId);
+    const nextCurrentId =
+      state.currentUserId === userId ? "u-raka" : state.currentUserId;
+    const nextState: AppState = {
+      ...state,
+      users: nextUsers,
+      currentUserId: nextCurrentId,
+    };
+    setState(nextState);
+    if (supabase) {
+      try {
+        await supabase.from("af_users").delete().eq("id", userId);
+        if (dbStatus === "connected") {
+          await supabase.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: nextState,
+            updated_at: new Date().toISOString(),
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }
+    showToast(state.lang === "ID" ? "Akun dihapus" : "Account deleted");
+    return true;
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1337,6 +1632,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         returnThesisChapter,
         resetDemoData,
         consumeSuppressGuardToast,
+        registerUser,
+        signInWithEmail,
+        updateProfile,
+        deleteAccount,
       }}
     >
       {children}

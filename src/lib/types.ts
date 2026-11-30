@@ -19,6 +19,7 @@ export interface User {
   role: UserRole;
   institution: string;
   studentId?: string;
+  password?: string;
 }
 
 export interface Course {

@@ -8,17 +8,20 @@ import { UserRole } from "@/lib/types";
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { state, switchUser, showToast } = useApp();
+  const { state, registerUser } = useApp();
   const isId = state.lang === "ID";
   const [step, setStep] = useState<1 | 2>(1);
   const [role, setRole] = useState<UserRole>("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("Telkom University Surabaya");
+  const [studentId, setStudentId] = useState("");
+  const [password, setPassword] = useState("");
   const [nameError, setNameError] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleFinish = (e: React.FormEvent) => {
+  const handleFinish = async (e: React.FormEvent) => {
     e.preventDefault();
     let hasErr = false;
     if (!name.trim()) {
@@ -33,15 +36,23 @@ export default function SignUpPage() {
     }
     if (hasErr) return;
 
-    if (role === "lecturer") {
-      switchUser("u-sari");
-      showToast(isId ? `Selamat datang, ${name.trim()}` : `Welcome, ${name.trim()}`);
-      router.push("/lecturer");
-    } else {
-      switchUser("u-raka");
-      showToast(isId ? `Selamat datang, ${name.trim()}` : `Welcome, ${name.trim()}`);
-      router.push("/student");
+    setSubmitting(true);
+    const res = await registerUser({
+      name,
+      email,
+      role,
+      institution,
+      studentId,
+      password,
+    });
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setEmailError(res.error ?? (isId ? "Gagal membuat akun." : "Unable to create account."));
+      return;
     }
+
+    router.push(role === "lecturer" ? "/lecturer" : "/student");
   };
 
   return (
@@ -156,10 +167,39 @@ export default function SignUpPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">University / Institution</label>
+                <label className="text-[13px] font-medium">
+                  {isId ? "Universitas / Institusi" : "University / Institution"}
+                </label>
                 <input
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                />
+              </div>
+
+              {role === "student" && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[13px] font-medium">
+                    {isId ? "NIM (opsional)" : "Student ID (optional)"}
+                  </label>
+                  <input
+                    value={studentId}
+                    onChange={(e) => setStudentId(e.target.value)}
+                    placeholder="1202220145"
+                    className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Kata sandi" : "Password"}
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
                   className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[14px] focus:outline-none"
                 />
               </div>
@@ -170,13 +210,20 @@ export default function SignUpPage() {
                   onClick={() => setStep(1)}
                   className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
                 >
-                  Back
+                  {isId ? "Kembali" : "Back"}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+                  disabled={submitting}
+                  className="flex-1 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90 disabled:opacity-60"
                 >
-                  Create account
+                  {submitting
+                    ? isId
+                      ? "Menyimpan..."
+                      : "Creating..."
+                    : isId
+                    ? "Buat akun"
+                    : "Create account"}
                 </button>
               </div>
             </form>

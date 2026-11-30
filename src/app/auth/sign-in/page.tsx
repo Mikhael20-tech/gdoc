@@ -7,13 +7,14 @@ import { useApp } from "@/lib/store";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { state, switchUser, showToast } = useApp();
+  const { state, switchUser, signInWithEmail } = useApp();
   const isId = state.lang === "ID";
   const [email, setEmail] = useState("raka.pratama@telkomuniversity.ac.id");
   const [password, setPassword] = useState("••••••••");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@") || !email.includes(".")) {
       setError(
@@ -24,17 +25,17 @@ export default function SignInPage() {
       return;
     }
     setError("");
-    if (email.toLowerCase().includes("sari")) {
-      switchUser("u-sari");
-      router.push("/lecturer");
-    } else if (email.toLowerCase().includes("nadia")) {
-      switchUser("u-nadia");
-      router.push("/student/handovers");
-    } else {
-      switchUser("u-raka");
-      router.push("/student");
+    setSubmitting(true);
+    const res = await signInWithEmail(email, password);
+    setSubmitting(false);
+    if (!res.ok || !res.user) {
+      setError(
+        res.error ??
+          (isId ? "Gagal masuk ke akun." : "Unable to sign in.")
+      );
+      return;
     }
-    showToast(isId ? "Berhasil masuk ke AcademiaFlow" : "Signed in to AcademiaFlow");
+    router.push(res.user.role === "lecturer" ? "/lecturer" : "/student");
   };
 
   return (
@@ -98,9 +99,16 @@ export default function SignInPage() {
 
             <button
               type="submit"
-              className="h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90"
+              disabled={submitting}
+              className="h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium hover:opacity-90 disabled:opacity-60"
             >
-              Sign in
+              {submitting
+                ? isId
+                  ? "Menghubungkan..."
+                  : "Signing in..."
+                : isId
+                ? "Masuk"
+                : "Sign in"}
             </button>
           </form>
 
