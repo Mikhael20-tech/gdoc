@@ -122,7 +122,7 @@ function LecturerGroupDetailContent() {
 
       {/* Read-only Baton Chain */}
       {groupSubtasks.length > 0 && (
-        <section className="bento-card rounded-3xl border p-6 flex flex-col gap-3">
+        <section className="bento-card rounded-3xl border p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold">
               {isId ? "Rantai estafet (hanya-baca)" : "Baton chain (read-only)"}
@@ -133,6 +133,77 @@ function LecturerGroupDetailContent() {
             </span>
           </div>
           <BatonChain subtasks={groupSubtasks} />
+
+          <div className="pt-3 border-t border-light-border dark:border-dark-border flex flex-col gap-2.5">
+            <h3 className="text-[13px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isId ? "Detail pekerjaan & tautan mahasiswa" : "Student deliverables & links"}
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {groupSubtasks.map((st) => {
+                const links = (st.evidences ?? []).filter((ev) => ev.url || ev.label);
+                return (
+                  <div
+                    key={st.id}
+                    className="p-3.5 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface-elevated/40 dark:bg-dark-surface-elevated/40 flex flex-col gap-1.5 text-[12px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[13px]">
+                        0{st.order}. {st.title}
+                      </span>
+                      <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {st.holderName}
+                      </span>
+                    </div>
+                    {st.evidenceLabel && (
+                      <div className="text-[12px] font-medium text-light-on-surface dark:text-dark-on-surface">
+                        {st.evidenceLabel}
+                      </div>
+                    )}
+                    {st.handoverNote && (
+                      <p className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {st.handoverNote}
+                      </p>
+                    )}
+                    {st.evidenceUrl && !links.some((l) => l.url === st.evidenceUrl) && (
+                      <a
+                        href={st.evidenceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber hover:underline break-all"
+                      >
+                        {st.evidenceUrl}
+                      </a>
+                    )}
+                    {links.map((ev) =>
+                      ev.url ? (
+                        <a
+                          key={ev.id}
+                          href={ev.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber hover:underline break-all"
+                        >
+                          {ev.label && ev.label !== ev.url ? `${ev.label} — ${ev.url}` : ev.url}
+                        </a>
+                      ) : (
+                        <span
+                          key={ev.id}
+                          className="text-[12px] text-light-on-surface dark:text-dark-on-surface"
+                        >
+                          • {ev.label}
+                        </span>
+                      )
+                    )}
+                    {!st.handoverNote && !st.evidenceUrl && links.length === 0 && (
+                      <span className="text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                        {isId ? "Belum ada catatan atau tautan yang dikirim." : "No notes or links submitted yet."}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </section>
       )}
 

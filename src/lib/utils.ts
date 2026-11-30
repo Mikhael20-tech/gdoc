@@ -52,6 +52,21 @@ export function isValidHttpUrl(value: string): boolean {
   }
 }
 
+export function normalizeOptionalUrl(raw: string): { ok: boolean; url?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, url: undefined };
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const u = new URL(candidate);
+    if ((u.protocol === "http:" || u.protocol === "https:") && u.hostname.includes(".")) {
+      return { ok: true, url: u.toString() };
+    }
+    return { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export interface ComputedMemberStats {
   id: string;
   name: string;

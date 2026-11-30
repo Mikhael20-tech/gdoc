@@ -11,10 +11,10 @@ import { Subtask } from "@/lib/types";
 import {
   computeContribution,
   formatCount,
-  isValidHttpUrl,
   localizeActivityEvent,
   localizeDateText,
   localizeRelativeTime,
+  normalizeOptionalUrl,
 } from "@/lib/utils";
 
 function GroupWorkspaceContent() {
@@ -73,6 +73,7 @@ function GroupWorkspaceContent() {
   const [toMemberId, setToMemberId] = useState<string>("");
   const [allowChangeRecipient, setAllowChangeRecipient] = useState(false);
   const [handoverNote, setHandoverNote] = useState("");
+  const [workTitle, setWorkTitle] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [handoverError, setHandoverError] = useState("");
 
@@ -152,7 +153,10 @@ function GroupWorkspaceContent() {
     setHandoverSubtaskId(targetSubtask.id);
     setToMemberId(defaultRecipientId);
     setAllowChangeRecipient(false);
-    setEvidenceUrl(targetSubtask.evidences?.[0]?.url ?? targetSubtask.evidenceUrl ?? "");
+    setWorkTitle(targetSubtask.evidenceLabel ?? "");
+    setEvidenceUrl(
+      targetSubtask.evidences?.find((ev) => ev.url)?.url ?? targetSubtask.evidenceUrl ?? ""
+    );
     setHandoverError("");
     setHandoverOpen(true);
   };
@@ -160,21 +164,24 @@ function GroupWorkspaceContent() {
   const handleAddEvidence = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSubtask) return;
-    if (!newEvLabel.trim() || !newEvUrl.trim()) {
-      setEvError(
-        isId ? "Label dan URL bukti wajib diisi." : "Evidence label and URL are required."
-      );
-      return;
-    }
-    if (!isValidHttpUrl(newEvUrl)) {
+    if (!newEvLabel.trim()) {
       setEvError(
         isId
-          ? "Masukkan tautan valid yang diawali https://"
-          : "Enter a valid link starting with https://"
+          ? "Judul atau keterangan hasil kerja wajib diisi."
+          : "Work label or deliverable title is required."
       );
       return;
     }
-    addSubtaskEvidence(selectedSubtask.id, newEvLabel.trim(), newEvUrl.trim());
+    const parsed = normalizeOptionalUrl(newEvUrl);
+    if (!parsed.ok) {
+      setEvError(
+        isId
+          ? "Format tautan tidak valid (contoh: https://drive.google.com/...)"
+          : "Invalid URL format (e.g. https://drive.google.com/...)"
+      );
+      return;
+    }
+    addSubtaskEvidence(selectedSubtask.id, newEvLabel.trim(), parsed.url ?? "");
     setNewEvLabel("");
     setNewEvUrl("");
     setEvError("");
@@ -182,29 +189,20 @@ function GroupWorkspaceContent() {
 
   const handleHandoverSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const st = subtasks.find((s) => s.id === handoverSubtaskId);
-    const hasExistingEvidence = (st?.evidences?.length ?? 0) > 0;
-    if (!evidenceUrl.trim() && !hasExistingEvidence) {
+    const parsed = normalizeOptionalUrl(evidenceUrl);
+    if (!parsed.ok) {
       setHandoverError(
         isId
-          ? "Tambahkan minimal 1 tautan bukti terlebih dahulu."
-          : "Add at least 1 evidence link first."
-      );
-      return;
-    }
-    if (evidenceUrl.trim() && !isValidHttpUrl(evidenceUrl)) {
-      setHandoverError(
-        isId
-          ? "Masukkan tautan valid yang diawali https://"
-          : "Enter a valid link starting with https://"
+          ? "Format tautan tidak valid (contoh: https://drive.google.com/...)"
+          : "Invalid link format (e.g. https://drive.google.com/...)"
       );
       return;
     }
     if (!handoverNote.trim()) {
       setHandoverError(
         isId
-          ? "Catatan untuk penerima berikutnya wajib diisi."
-          : "Handover note is required."
+          ? "Catatan apa yang sudah dikerjakan wajib diisi."
+          : "Please describe what you worked on in the note."
       );
       return;
     }
@@ -212,9 +210,11 @@ function GroupWorkspaceContent() {
       subtaskId: handoverSubtaskId,
       toMemberId,
       note: handoverNote.trim(),
-      evidenceUrl: evidenceUrl.trim() || undefined,
-      evidenceLabel: evidenceUrl.trim() ? "GitHub PR / Evidence" : undefined,
+      evidenceUrl: parsed.url,
+      evidenceLabel: workTitle.trim() || undefined,
     });
+    setWorkTitle("");
+    setEvidenceUrl("");
     setHandoverNote("");
     setHandoverError("");
     setHandoverOpen(false);
@@ -676,14 +676,20 @@ function GroupWorkspaceContent() {
                       key={ev.id}
                       className="p-2.5 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-between gap-2 text-[12px]"
                     >
-                      <a
-                        href={ev.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono text-baton-amber-light dark:text-baton-amber hover:underline truncate"
-                      >
-                        {ev.label}
-                      </a>
+                      {ev.url ? (
+                        <a
+                          href={ev.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-baton-amber-light dark:text-baton-amber hover:underline truncate"
+                        >
+                          {ev.label}
+                        </a>
+                      ) : (
+                        <span className="font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                          {ev.label}
+                        </span>
+                      )}
                       <span className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
                         {ev.addedAt}
                       </span>
@@ -702,7 +708,9 @@ function GroupWorkspaceContent() {
                           setNewEvLabel(e.target.value);
                           if (evError) setEvError("");
                         }}
-                        placeholder={isId ? "Label (mis. PR #15)" : "Label (e.g. PR #15)"}
+                        placeholder={
+                          isId ? "Judul (mis. Draft Bab 1 / ERD)" : "Title (e.g. Chapter 1 / ERD)"
+                        }
                         className="h-8 px-2.5 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[12px]"
                       />
                       <input
@@ -711,7 +719,7 @@ function GroupWorkspaceContent() {
                           setNewEvUrl(e.target.value);
                           if (evError) setEvError("");
                         }}
-                        placeholder="https://github.com/..."
+                        placeholder={isId ? "Tautan (opsional)" : "Link (optional)"}
                         className="h-8 px-2.5 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[12px]"
                       />
                     </div>
@@ -872,7 +880,26 @@ function GroupWorkspaceContent() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[13px] font-medium">
-                  {isId ? "Tautan bukti (wajib minimal 1)" : "Evidence link (required)"}
+                  {isId ? "Judul / apa yang dikerjakan (opsional)" : "Work title / deliverable (optional)"}
+                </label>
+                <input
+                  value={workTitle}
+                  onChange={(e) => {
+                    setWorkTitle(e.target.value);
+                    if (handoverError) setHandoverError("");
+                  }}
+                  placeholder={
+                    isId
+                      ? "Contoh: Draft Bab 1 / Skema SQL / Slide Presentasi"
+                      : "e.g. Chapter 1 Draft / SQL Schema / Presentation Slides"
+                  }
+                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium">
+                  {isId ? "Tautan pendukung / file (opsional)" : "Supporting link / file (optional)"}
                 </label>
                 <input
                   value={evidenceUrl}
@@ -880,14 +907,18 @@ function GroupWorkspaceContent() {
                     setEvidenceUrl(e.target.value);
                     if (handoverError) setHandoverError("");
                   }}
-                  placeholder="https://github.com/..."
+                  placeholder={
+                    isId
+                      ? "https://drive.google.com/... · docs · canva · github (opsional)"
+                      : "https://drive.google.com/... · docs · canva · github (optional)"
+                  }
                   className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background font-mono text-[12px]"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[13px] font-medium">
-                  {isId ? "Catatan untuk penerima berikutnya" : "Handover note"}
+                  {isId ? "Apa yang sudah dikerjakan & catatan estafet" : "Work details & handover note"}
                 </label>
                 <textarea
                   rows={3}
@@ -898,8 +929,8 @@ function GroupWorkspaceContent() {
                   }}
                   placeholder={
                     isId
-                      ? "Ringkas apa yang sudah selesai dan hal yang perlu dicek..."
-                      : "Summarize what is complete and what the next holder should check..."
+                      ? "Jelaskan apa yang sudah dikerjakan dan hal yang perlu dilanjutkan oleh rekan berikutnya..."
+                      : "Describe what you completed and what the next holder should check or continue..."
                   }
                   className="p-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
                 />

@@ -291,6 +291,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const skipNextRemotePush = useRef(false);
+  const lastRemoteUpdatedAtRef = useRef<string>("");
   const suppressGuardToastRef = useRef(false);
   const lastReminderRef = useRef<Record<string, number>>({});
 
@@ -339,21 +340,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const sb = supabase;
 
-    (async () => {
+    const fetchRemote = async (initial = false) => {
       try {
         const { data, error } = await sb
           .from("af_app_state")
-          .select("payload")
+          .select("payload, updated_at")
           .eq("id", SUPABASE_ROW_ID)
           .maybeSingle();
 
         if (!active) return;
         if (error) {
-          setDbStatus("local");
+          if (initial) setDbStatus("local");
           return;
         }
 
         if (data?.payload) {
+          const remoteTs = (data as { updated_at?: string }).updated_at ?? "";
+          if (!initial && remoteTs && remoteTs === lastRemoteUpdatedAtRef.current) {
+            return;
+          }
+          if (remoteTs) lastRemoteUpdatedAtRef.current = remoteTs;
           const remote = data.payload as AppState;
           if (remote && remote.users && remote.courses) {
             const normalizedSubtasks = (remote.subtasks ?? []).map((s) =>
@@ -372,26 +378,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               lang: prev.lang,
             }));
             if (reconciled.changed) {
+              const nextTs = new Date().toISOString();
+              lastRemoteUpdatedAtRef.current = nextTs;
               await sb.from("af_app_state").upsert({
                 id: SUPABASE_ROW_ID,
                 payload: reconciled.nextState,
-                updated_at: new Date().toISOString(),
+                updated_at: nextTs,
               });
             }
           }
-        } else {
+        } else if (initial) {
           // Seed Supabase with INITIAL_STATE on first run
+          const nextTs = new Date().toISOString();
+          lastRemoteUpdatedAtRef.current = nextTs;
           await sb.from("af_app_state").upsert({
             id: SUPABASE_ROW_ID,
             payload: INITIAL_STATE,
-            updated_at: new Date().toISOString(),
+            updated_at: nextTs,
           });
         }
-        setDbStatus("connected");
+        if (initial) setDbStatus("connected");
       } catch {
-        if (active) setDbStatus("local");
+        if (initial && active) setDbStatus("local");
       }
-    })();
+    };
+
+    void fetchRemote(true);
+
+    const onFocusOrVisible = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        void fetchRemote(false);
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    const pollId = window.setInterval(() => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        void fetchRemote(false);
+      }
+    }, 4000);
 
     const channel = sb
       .channel("af_app_state_sync")
@@ -404,8 +429,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           filter: `id=eq.${SUPABASE_ROW_ID}`,
         },
         (payload) => {
-          const row = payload.new as { payload?: AppState } | null;
+          const row = payload.new as { payload?: AppState; updated_at?: string } | null;
           if (row?.payload && row.payload.users && row.payload.courses) {
+            if (row.updated_at) lastRemoteUpdatedAtRef.current = row.updated_at;
             skipNextRemotePush.current = true;
             setState((prev) => ({
               ...row.payload!,
@@ -420,6 +446,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.clearInterval(pollId);
       sb.removeChannel(channel);
     };
   }, []);
@@ -440,12 +469,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (supabase && dbStatus === "connected") {
+      const nextTs = new Date().toISOString();
+      lastRemoteUpdatedAtRef.current = nextTs;
       supabase
         .from("af_app_state")
         .upsert({
           id: SUPABASE_ROW_ID,
           payload: state,
-          updated_at: new Date().toISOString(),
+          updated_at: nextTs,
         })
         .then(() => {
           // synced
@@ -906,42 +937,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (subtask.status !== "holding" && subtask.status !== "returned") return;
 
     const group = state.groups.find((g) => g.id === subtask.groupId);
-    const groupName = group?.name ?? "Team Orion";
-    const courseCode = group?.courseCode ?? "IF2240";
+    const groupName = group?.name ?? "Group";
+    const courseCode = group?.courseCode ?? "COURSE";
     const newHandoverId = `ho-${Date.now()}`;
 
-    const evUrl = input.evidenceUrl || subtask.evidenceUrl || subtask.evidences?.[0]?.url;
+    const evUrl = input.evidenceUrl?.trim() || undefined;
     const evLabel =
-      input.evidenceLabel ||
-      subtask.evidenceLabel ||
-      subtask.evidences?.[0]?.label ||
-      "Attached evidence";
+      input.evidenceLabel?.trim() ||
+      (evUrl ? evUrl : undefined) ||
+      subtask.evidenceLabel;
 
     setState((prev) => ({
       ...prev,
-      subtasks: prev.subtasks.map((s) =>
-        s.id === input.subtaskId
-          ? {
-              ...s,
-              status: "handover_pending",
-              pendingToId: recipient.id,
-              pendingToName: recipient.name,
-              handoverNote: input.note,
-              evidenceUrl: evUrl,
-              evidenceLabel: evLabel,
-              updatedAt: "Just now",
-              history: [
-                ...(s.history ?? []),
-                {
-                  id: `h-${Date.now()}`,
-                  actor: currentUser.name,
-                  action: `handed over to ${recipient.name}`,
-                  timestamp: "Just now",
-                },
-              ],
-            }
-          : s
-      ),
+      subtasks: prev.subtasks.map((s) => {
+        if (s.id !== input.subtaskId) return s;
+        const existingEvidences = s.evidences ?? [];
+        const shouldAppendEvidence =
+          (evUrl || input.evidenceLabel?.trim()) &&
+          !existingEvidences.some(
+            (ev) =>
+              (evUrl && ev.url === evUrl) ||
+              (!evUrl && input.evidenceLabel?.trim() && ev.label === input.evidenceLabel.trim())
+          );
+        const nextEvidences = shouldAppendEvidence
+          ? [
+              ...existingEvidences,
+              {
+                id: `ev-${Date.now()}`,
+                label: evLabel || input.note.slice(0, 48),
+                url: evUrl ?? "",
+                addedBy: currentUser.name,
+                addedAt: "Just now",
+              },
+            ]
+          : existingEvidences;
+        return {
+          ...s,
+          status: "handover_pending",
+          pendingToId: recipient.id,
+          pendingToName: recipient.name,
+          handoverNote: input.note,
+          evidenceUrl: evUrl ?? s.evidenceUrl,
+          evidenceLabel: evLabel ?? s.evidenceLabel,
+          evidences: nextEvidences,
+          updatedAt: "Just now",
+          history: [
+            ...(s.history ?? []),
+            {
+              id: `h-${Date.now()}`,
+              actor: currentUser.name,
+              action: `handed over to ${recipient.name}`,
+              timestamp: "Just now",
+            },
+          ],
+        };
+      }),
       handovers: [
         {
           id: newHandoverId,

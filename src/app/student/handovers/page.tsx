@@ -123,19 +123,26 @@ export default function IncomingHandoversPage() {
                 {ho.note}
               </p>
 
-              {ho.evidenceUrl && (
-                <div className="text-[12px]">
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant mr-2">
-                    {isId ? "Bukti:" : "Evidence:"}
+              {(ho.evidenceLabel || ho.evidenceUrl) && (
+                <div className="text-[12px] flex flex-wrap items-center gap-2">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isId ? "Hasil kerja / Bukti:" : "Deliverable / Evidence:"}
                   </span>
-                  <a
-                    href={ho.evidenceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-mono text-baton-amber-light dark:text-baton-amber hover:underline"
-                  >
-                    {ho.evidenceLabel || ho.evidenceUrl}
-                  </a>
+                  {ho.evidenceLabel && (
+                    <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                      {ho.evidenceLabel}
+                    </span>
+                  )}
+                  {ho.evidenceUrl && (
+                    <a
+                      href={ho.evidenceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-mono text-baton-amber-light dark:text-baton-amber hover:underline break-all"
+                    >
+                      {ho.evidenceUrl}
+                    </a>
+                  )}
                 </div>
               )}
 
