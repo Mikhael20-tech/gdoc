@@ -437,11 +437,11 @@ export function AppShell({
           }}
           className={`${
             mobileMenuOpen
-              ? "animate-drawer-left fixed inset-y-[52px] left-0 z-40 flex glass-elevated"
-              : "hidden lg:flex lg:sticky lg:top-[52px] lg:h-[calc(100vh-52px)] lg:overflow-y-auto glass"
+              ? "animate-drawer-left fixed top-[52px] bottom-0 left-0 z-40 flex overflow-y-auto glass-elevated"
+              : "hidden lg:flex lg:sticky lg:top-[52px] lg:h-[calc(100vh-52px)] lg:overflow-y-auto relative glass"
           } ${
             isResizing ? "" : "transition-[width] duration-200 ease-out"
-          } relative flex-col justify-between shrink-0 border-r py-4 px-2.5`}
+          } flex-col justify-between shrink-0 border-r py-4 px-2.5`}
         >
           {/* Resize Handle (Desktop expanded) */}
           {!sidebarCollapsed && !mobileMenuOpen && (
@@ -562,7 +562,7 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="relative pt-3 pb-12 lg:pb-10 border-t border-light-border dark:border-dark-border">
+          <div className="relative pt-3 pb-2 lg:pb-10 border-t border-light-border dark:border-dark-border">
             {sidebarProfileOpen && (
               <>
                 <div
