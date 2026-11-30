@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
+import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 import { Group } from "@/lib/types";
 import { computeContribution, localizeGroupIssue } from "@/lib/utils";
@@ -57,20 +58,17 @@ function LecturerCoursesContent() {
 
         <div className="flex flex-wrap items-center gap-2">
           {state.courses.length > 1 && (
-            <select
-              aria-label="Select course"
+            <SelectField
+              ariaLabel="Select course"
               value={course.id}
-              onChange={(e) =>
-                router.push(`/lecturer/courses?course=${e.target.value}`)
+              onValueChange={(val) =>
+                router.push(`/lecturer/courses?course=${val}`)
               }
-              className="min-h-[36px] px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px]"
-            >
-              {state.courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} · {c.title}
-                </option>
-              ))}
-            </select>
+              options={state.courses.map((c) => ({
+                value: c.id,
+                label: `${c.code} · ${c.title}`,
+              }))}
+            />
           )}
           <button
             type="button"

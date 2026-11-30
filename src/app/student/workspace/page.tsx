@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
+import { SelectField } from "@/components/SelectField";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
 import { Subtask } from "@/lib/types";
@@ -739,17 +740,16 @@ export default function GroupWorkspacePage() {
                   </button>
                 </div>
                 {allowChangeRecipient && recipientMeta ? (
-                  <select
+                  <SelectField
+                    ariaLabel={isId ? "Serahkan ke" : "Hand over to"}
+                    className="w-full"
                     value={toMemberId}
-                    onChange={(e) => setToMemberId(e.target.value)}
-                    className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
-                  >
-                    {recipientMeta.eligibleMembers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.roleLabel})
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={setToMemberId}
+                    options={recipientMeta.eligibleMembers.map((m) => ({
+                      value: m.id,
+                      label: `${m.name} (${m.roleLabel})`,
+                    }))}
+                  />
                 ) : (
                   <div className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-surface-elevated dark:bg-dark-surface-elevated text-[13px] flex items-center justify-between">
                     <span>
@@ -856,17 +856,16 @@ export default function GroupWorkspacePage() {
                 <label className="text-[13px] font-medium">
                   {isId ? "Anggota kelompok" : "Teammate"}
                 </label>
-                <select
+                <SelectField
+                  ariaLabel={isId ? "Anggota kelompok" : "Teammate"}
+                  className="w-full"
                   value={reportTarget}
-                  onChange={(e) => setReportTarget(e.target.value)}
-                  className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
-                >
-                  {otherMembers.map((m) => (
-                    <option key={m.id} value={m.name}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setReportTarget}
+                  options={otherMembers.map((m) => ({
+                    value: m.name,
+                    label: m.name,
+                  }))}
+                />
               </div>
 
               {targetActiveTask && (

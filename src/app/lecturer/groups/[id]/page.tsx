@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
+import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 import { computeContribution, localizeDateText } from "@/lib/utils";
 
@@ -155,21 +156,16 @@ function LecturerGroupDetailContent() {
               <h2 className="text-[15px] font-semibold">
                 {isId ? "Linimasa lengkap" : "Full timeline"}
               </h2>
-              <select
-                aria-label="Filter timeline by member"
+              <SelectField
+                ariaLabel="Filter timeline by member"
+                size="sm"
                 value={actorFilter}
-                onChange={(e) => setActorFilter(e.target.value)}
-                className="h-8 px-2.5 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[12px]"
-              >
-                <option value="all">
-                  {isId ? "Semua anggota" : "All members"}
-                </option>
-                {group.members.map((m) => (
-                  <option key={m.id} value={m.name}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setActorFilter}
+                options={[
+                  { value: "all", label: isId ? "Semua anggota" : "All members" },
+                  ...group.members.map((m) => ({ value: m.name, label: m.name })),
+                ]}
+              />
             </div>
 
             <div className="divide-y divide-light-border dark:divide-dark-border">
@@ -229,19 +225,16 @@ function LecturerGroupDetailContent() {
                       {isId ? `Pindahkan "${overdueSubtask.title}" ke:` : `Reassign "${overdueSubtask.title}" to:`}
                     </span>
                     <div className="flex items-center gap-2">
-                      <select
+                      <SelectField
+                        ariaLabel="Reassign target member"
+                        size="sm"
+                        className="flex-1"
                         value={reassignTargetId}
-                        onChange={(e) => setReassignTargetId(e.target.value)}
-                        className="flex-1 h-8 px-2 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[12px]"
-                      >
-                        {group.members
+                        onValueChange={setReassignTargetId}
+                        options={group.members
                           .filter((m) => m.id !== overdueSubtask.holderId)
-                          .map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name}
-                            </option>
-                          ))}
-                      </select>
+                          .map((m) => ({ value: m.id, label: m.name }))}
+                      />
                       <button
                         type="button"
                         onClick={() => reassignSubtask(overdueSubtask.id, reassignTargetId)}

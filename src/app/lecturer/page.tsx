@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 import { Course } from "@/lib/types";
 import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
@@ -98,18 +99,16 @@ export default function LecturerDashboardPage() {
           <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isId ? "Filter mata kuliah:" : "Course filter:"}
           </span>
-          <select
-            aria-label="Course filter"
+          <SelectField
+            ariaLabel="Course filter"
+            size="sm"
             value={selectedCourse.id}
-            onChange={(e) => setSelectedCourseId(e.target.value)}
-            className="h-8 px-3 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium"
-          >
-            {state.courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} · {c.title}
-              </option>
-            ))}
-          </select>
+            onValueChange={setSelectedCourseId}
+            options={state.courses.map((c) => ({
+              value: c.id,
+              label: `${c.code} · ${c.title}`,
+            }))}
+          />
         </div>
         <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {selectedCourse.studentCount} {isId ? "mahasiswa" : "students"} ·{" "}

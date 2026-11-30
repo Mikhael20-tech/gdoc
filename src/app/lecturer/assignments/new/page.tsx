@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 
 export default function NewGroupAssignmentPage() {
@@ -121,17 +122,16 @@ export default function NewGroupAssignmentPage() {
               <label className="text-[13px] font-medium">
                 {isId ? "Mata kuliah" : "Course"}
               </label>
-              <select
+              <SelectField
+                ariaLabel={isId ? "Mata kuliah" : "Course"}
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[13px]"
-              >
-                {state.courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} · {c.title} ({c.section})
-                  </option>
-                ))}
-              </select>
+                onValueChange={setCourseId}
+                className="w-full"
+                options={state.courses.map((c) => ({
+                  value: c.id,
+                  label: `${c.code} · ${c.title} (${c.section})`,
+                }))}
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">
