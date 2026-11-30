@@ -31,6 +31,17 @@ export function formatDemoDateFromIso(iso: string): string {
   return `${d.getDate()} ${MONTH_NAMES_EN[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+export function formatNowClock(): string {
+  const now = new Date();
+  const time = now.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const date = `${now.getDate()} ${MONTH_NAMES_EN[now.getMonth()]} ${now.getFullYear()}`;
+  return `${time} · ${date}`;
+}
+
 export function getEffectiveSubtaskStatus(st: Subtask): SubtaskStatus {
   if (st.status === "done") return "done";
   const due = parseDemoDate(st.dueDate);

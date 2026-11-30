@@ -60,6 +60,14 @@ export function AppShell({
     (h) => h.status === "pending" && currentUser.role === "student" && h.toId === currentUser.id
   ).length;
   const openReportsCount = state.reports.filter((r) => r.status === "open").length;
+  const studentOpenReportsCount = state.reports.filter(
+    (r) =>
+      r.status === "open" &&
+      (r.targetMemberId === currentUser.id ||
+        r.targetMemberName === currentUser.name ||
+        r.reporterId === currentUser.id ||
+        r.reporterName === currentUser.name)
+  ).length;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -142,10 +150,21 @@ export function AppShell({
       href: "/student/handovers",
       labelEn: "Handovers",
       labelId: "Serah terima",
-      badge: pendingHandoversCount,
+      badge: pendingHandoversCount > 0 ? pendingHandoversCount : undefined,
       icon: (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M2.5 8h11M10 4.5L13.5 8 10 11.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+    },
+    {
+      href: "/student/reports",
+      labelEn: "Reports",
+      labelId: "Laporan",
+      badge: studentOpenReportsCount > 0 ? studentOpenReportsCount : undefined,
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M3 3.5h10v7H6l-3 2.5V3.5z" strokeLinejoin="round" />
         </svg>
       ),
     },
@@ -189,7 +208,7 @@ export function AppShell({
       href: "/lecturer/reports",
       labelEn: "Reports",
       labelId: "Laporan",
-      badge: openReportsCount,
+      badge: openReportsCount > 0 ? openReportsCount : undefined,
       icon: (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M3 3.5h10v7H6l-3 2.5V3.5z" strokeLinejoin="round" />
@@ -205,6 +224,7 @@ export function AppShell({
     { label: state.lang === "ID" ? "Mata Kuliah Saya" : "My Courses", href: "/student/courses" },
     { label: state.lang === "ID" ? "Ruang Kelompok" : "Group Workspace", href: "/student/workspace" },
     { label: state.lang === "ID" ? "Serah Terima Masuk" : "Incoming Handovers", href: "/student/handovers" },
+    { label: state.lang === "ID" ? "Laporan Ketidakaktifan" : "Reports", href: "/student/reports" },
     { label: state.lang === "ID" ? "Skripsi (Fase 2)" : "Thesis (Phase 2)", href: "/thesis" },
     { label: state.lang === "ID" ? "Pengaturan & Preferensi" : "Settings & Preferences", href: "/settings" },
   ];
@@ -461,14 +481,19 @@ export function AppShell({
                         : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated/70 dark:hover:bg-dark-surface-elevated/70"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center gap-2.5 min-w-0 relative">
                       <span className={active ? "text-baton-amber-light dark:text-baton-amber shrink-0" : "shrink-0"}>
                         {item.icon}
                       </span>
                       {!isCompact && <span className="truncate">{label}</span>}
+                      {isCompact && typeof item.badge === "number" && item.badge > 0 && (
+                        <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-status-overdue text-white font-mono text-[10px] font-semibold inline-flex items-center justify-center tabular-nums">
+                          {item.badge}
+                        </span>
+                      )}
                     </span>
-                    {!isCompact && typeof item.badge === "number" && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {!isCompact && typeof item.badge === "number" && item.badge > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-status-overdue/15 border border-status-overdue/30 font-mono text-[11px] font-semibold text-status-overdue tabular-nums">
                         {item.badge}
                       </span>
                     )}
@@ -511,29 +536,6 @@ export function AppShell({
                   <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-baton-amber/15 text-baton-amber-light dark:text-baton-amber font-medium whitespace-nowrap shrink-0">
                     {state.lang === "ID" ? "Fase 2" : "Phase 2"}
                   </span>
-                )}
-              </Link>
-            </div>
-
-            <div className="border-t border-light-border dark:border-dark-border pt-2">
-              <Link
-                href="/settings"
-                title={sidebarCollapsed && !mobileMenuOpen ? "Settings" : undefined}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center ${
-                  sidebarCollapsed && !mobileMenuOpen ? "justify-center px-0" : "px-3"
-                } gap-2.5 min-h-[38px] rounded-xl text-[13px] ${
-                  pathname === "/settings"
-                    ? "font-semibold text-light-on-surface dark:text-dark-on-surface bg-light-surface-elevated dark:bg-dark-surface-elevated"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated/70 dark:hover:bg-dark-surface-elevated/70"
-                }`}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
-                  <circle cx="8" cy="8" r="2.2" />
-                  <path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" strokeLinecap="round" />
-                </svg>
-                {(!sidebarCollapsed || mobileMenuOpen) && (
-                  <span>{state.lang === "ID" ? "Pengaturan" : "Settings"}</span>
                 )}
               </Link>
             </div>

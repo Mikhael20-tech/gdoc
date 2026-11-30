@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
@@ -9,10 +9,13 @@ import { localizeActivityEvent, localizeRelativeTime } from "@/lib/utils";
 export default function LecturerReportsPage() {
   const {
     state,
+    hydrated,
     resolveReport,
     updateReportNote,
     remindMember,
     reassignSubtask,
+    markReportsViewedByLecturer,
+    recordReportAction,
   } = useApp();
   const isId = state.lang === "ID";
   const [tab, setTab] = useState<"open" | "resolved">("open");
@@ -20,6 +23,13 @@ export default function LecturerReportsPage() {
 
   const openReports = state.reports.filter((r) => r.status === "open");
   const resolvedReports = state.reports.filter((r) => r.status === "resolved");
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (openReports.some((r) => !r.lecturerViewedAt)) {
+      markReportsViewedByLecturer();
+    }
+  }, [hydrated, openReports, markReportsViewedByLecturer]);
 
   return (
     <AppShell breadcrumb={isId ? "Kotak laporan" : "Reports inbox"}>
@@ -136,6 +146,38 @@ export default function LecturerReportsPage() {
                     {rep.reason}
                   </p>
 
+                  {/* Timestamp Tracking */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface/60 dark:bg-dark-surface/60 text-[12px]">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isId ? "Dilaporkan pukul" : "Reported at"}
+                      </span>
+                      <span className="font-mono font-medium">
+                        {localizeRelativeTime(rep.createdAt, state.lang)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isId ? "Diterima dosen pukul" : "Received at"}
+                      </span>
+                      <span className="font-mono font-medium">
+                        {localizeRelativeTime(rep.receivedByLecturerAt ?? rep.createdAt, state.lang)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isId ? "Dibuka dosen pukul" : "Opened at"}
+                      </span>
+                      <span className="font-mono font-medium">
+                        {rep.lecturerViewedAt
+                          ? localizeRelativeTime(rep.lecturerViewedAt, state.lang)
+                          : isId
+                          ? "Baru dibuka"
+                          : "Just opened"}
+                      </span>
+                    </div>
+                  </div>
+
                   {/* Activity log snippet */}
                   {memberLogs.length > 0 && (
                     <div className="flex flex-col gap-1 text-[12px]">
@@ -156,7 +198,7 @@ export default function LecturerReportsPage() {
                     </div>
                   )}
 
-                  {/* Lecturer private note */}
+                  {/* Lecturer decision note */}
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       value={noteVal}
@@ -165,8 +207,8 @@ export default function LecturerReportsPage() {
                       }
                       placeholder={
                         isId
-                          ? "Catatan pribadi dosen (hanya Anda yang melihat)..."
-                          : "Lecturer private note (only you see this)..."
+                          ? "Catatan keputusan dosen (terlihat oleh pelapor & anggota terkait)..."
+                          : "Lecturer decision note (visible to reporter & reported member)..."
                       }
                       className="flex-1 h-9 px-3 rounded-xl border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background text-[12px]"
                     />
@@ -182,16 +224,28 @@ export default function LecturerReportsPage() {
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => resolveReport(rep.id, noteVal)}
-                      className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                      onClick={() => resolveReport(rep.id, noteVal, "valid_inactive")}
+                      className="h-9 px-4 rounded-xl bg-status-overdue text-white text-[13px] font-medium hover:opacity-90"
                     >
-                      {isId ? "Tandai ditangani" : "Mark handled"}
+                      {isId ? "Putuskan: Terbukti tidak aktif" : "Decide: Confirmed inactive"}
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        remindMember(rep.targetMemberName, `${rep.groupName} check-in`)
-                      }
+                      onClick={() => resolveReport(rep.id, noteVal, "false_alarm")}
+                      className="h-9 px-4 rounded-xl bg-status-done text-white text-[13px] font-medium hover:opacity-90"
+                    >
+                      {isId ? "Putuskan: Tidak terbukti / Iseng" : "Decide: Unfounded (Active)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        remindMember(rep.targetMemberName, `${rep.groupName} check-in`);
+                        recordReportAction(
+                          rep.id,
+                          `Sent reminder to ${rep.targetMemberName}`,
+                          `Mengirim pengingat ke ${rep.targetMemberName}`
+                        );
+                      }}
                       className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
                     >
                       {isId ? "Kirim pengingat" : "Send reminder"}
@@ -203,7 +257,14 @@ export default function LecturerReportsPage() {
                           const fallback = group.members.find(
                             (m) => m.name !== rep.targetMemberName
                           );
-                          if (fallback) reassignSubtask(targetSubtask.id, fallback.id);
+                          if (fallback) {
+                            reassignSubtask(targetSubtask.id, fallback.id);
+                            recordReportAction(
+                              rep.id,
+                              `Reassigned "${targetSubtask.title}" to ${fallback.name}`,
+                              `Memindahkan "${targetSubtask.title}" ke ${fallback.name}`
+                            );
+                          }
                         }}
                         className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
                       >
@@ -211,6 +272,22 @@ export default function LecturerReportsPage() {
                       </button>
                     )}
                   </div>
+
+                  {(rep.timeline?.length ?? 0) > 0 && (
+                    <div className="pt-2 border-t border-light-border dark:border-dark-border flex flex-col gap-1 text-[11px]">
+                      <span className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isId ? "Riwayat tracking real-time:" : "Audit timeline:"}
+                      </span>
+                      {rep.timeline?.map((ev) => (
+                        <div key={ev.id} className="flex items-center justify-between gap-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <span>
+                            <strong>{ev.actor}</strong> — {isId ? ev.actionId : ev.actionEn}
+                          </span>
+                          <span className="font-mono shrink-0">{ev.timestamp}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -223,23 +300,57 @@ export default function LecturerReportsPage() {
       ) : (
         <div className="bento-card rounded-3xl border p-6 divide-y divide-light-border dark:divide-dark-border">
           {resolvedReports.map((r) => (
-            <div key={r.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[13px] font-medium">
-                  {r.targetMemberName} ({r.groupName} · {r.courseCode})
-                </span>
-                <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {r.reason}
-                </span>
-                {r.lecturerNote && (
-                  <span className="text-[12px] text-baton-amber-light dark:text-baton-amber">
-                    {isId ? "Catatan dosen:" : "Note:"} {r.lecturerNote}
+            <div key={r.id} className="py-4 flex flex-col gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[13px] font-medium">
+                    {r.targetMemberName} ({r.groupName} · {r.courseCode}) —{" "}
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
+                      {isId ? "pelapor:" : "by"} {r.reporterName}
+                    </span>
                   </span>
-                )}
+                  <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {r.reason}
+                  </span>
+                  {r.lecturerNote && (
+                    <span className="text-[12px] text-baton-amber-light dark:text-baton-amber">
+                      {isId ? "Keputusan / Catatan:" : "Note:"} {r.lecturerNote}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col sm:items-end gap-1 shrink-0">
+                  <span
+                    className={`text-[12px] font-medium ${
+                      r.verdict === "false_alarm"
+                        ? "text-status-done"
+                        : "text-baton-amber-light dark:text-baton-amber"
+                    }`}
+                  >
+                    {r.verdict === "false_alarm"
+                      ? isId
+                        ? "Tidak terbukti / Aktif"
+                        : "Unfounded (Active)"
+                      : isId
+                      ? "Terbukti tidak aktif"
+                      : "Confirmed inactive"}
+                  </span>
+                  <span className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
+                    {r.createdAt} → {r.resolvedAt ?? ""}
+                  </span>
+                </div>
               </div>
-              <span className="text-[12px] text-status-done font-medium shrink-0">
-                {isId ? "Ditangani" : "Handled"}
-              </span>
+              {(r.timeline?.length ?? 0) > 0 && (
+                <div className="flex flex-col gap-0.5 pl-3 border-l border-light-border dark:border-dark-border text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {r.timeline?.map((ev) => (
+                    <div key={ev.id} className="flex items-center justify-between gap-2">
+                      <span>
+                        <strong>{ev.actor}</strong> — {isId ? ev.actionId : ev.actionEn}
+                      </span>
+                      <span className="font-mono shrink-0">{ev.timestamp}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -144,17 +144,36 @@ export interface ActivityEvent {
   type: "handover" | "accept" | "return" | "overdue" | "remind" | "report" | "course";
 }
 
+export type ReportVerdict = "valid_inactive" | "false_alarm";
+
+export interface ReportTimelineEvent {
+  id: string;
+  actor: string;
+  actionEn: string;
+  actionId: string;
+  timestamp: string;
+}
+
 export interface InactiveReport {
   id: string;
   groupId: string;
   groupName: string;
   courseCode: string;
+  reporterId?: string;
   reporterName: string;
+  targetMemberId?: string;
   targetMemberName: string;
+  lecturerId?: string;
+  lecturerName?: string;
   reason: string;
   createdAt: string;
+  receivedByLecturerAt?: string;
+  lecturerViewedAt?: string;
+  resolvedAt?: string;
   status: "open" | "resolved";
+  verdict?: ReportVerdict;
   lecturerNote?: string;
+  timeline?: ReportTimelineEvent[];
 }
 
 export interface NotificationItem {

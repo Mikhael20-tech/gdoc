@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { useRouter } from "next/navigation";
 import { INITIAL_STATE } from "./mock-data";
 import { supabase, SUPABASE_ROW_ID } from "./supabase";
-import { computeContribution, formatDemoDateFromIso } from "./utils";
+import { computeContribution, formatDemoDateFromIso, formatNowClock } from "./utils";
 import {
   AppState,
   Assignment,
@@ -12,6 +12,7 @@ import {
   Group,
   GroupMember,
   Language,
+  ReportVerdict,
   Subtask,
   ThemeMode,
   User,
@@ -91,8 +92,18 @@ interface AppContextValue {
     targetMemberName: string;
     reason: string;
   }) => void;
-  resolveReport: (reportId: string, lecturerNote?: string) => void;
+  resolveReport: (
+    reportId: string,
+    lecturerNote?: string,
+    verdict?: ReportVerdict
+  ) => void;
   updateReportNote: (reportId: string, lecturerNote: string) => void;
+  markReportsViewedByLecturer: () => void;
+  recordReportAction: (
+    reportId: string,
+    actionEn: string,
+    actionId: string
+  ) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   submitThesisChapter: (input: {
@@ -1698,20 +1709,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const lecturerName = course?.lecturerName ?? "Lecturer";
     const lecturerId = course?.lecturerId ?? "u-mikhael";
     const targetUser = state.users.find((u) => u.name === input.targetMemberName);
+    const clockNow = formatNowClock();
+    const reportId = `rep-${Date.now()}`;
 
-    setState((prev) => ({
+    applyAndSyncMutation((prev) => ({
       ...prev,
       reports: [
         {
-          id: `rep-${Date.now()}`,
+          id: reportId,
           groupId: input.groupId,
           groupName: group?.name ?? "Group",
           courseCode: group?.courseCode ?? "COURSE",
+          reporterId: currentUser.id,
           reporterName: currentUser.name,
+          targetMemberId: targetUser?.id,
           targetMemberName: input.targetMemberName,
+          lecturerId,
+          lecturerName,
           reason: input.reason,
-          createdAt: "Just now",
+          createdAt: clockNow,
+          receivedByLecturerAt: clockNow,
           status: "open",
+          timeline: [
+            {
+              id: `rt-${Date.now()}-1`,
+              actor: currentUser.name,
+              actionEn: "Submitted inactivity report",
+              actionId: "Mengirim laporan ketidaktifan",
+              timestamp: clockNow,
+            },
+            {
+              id: `rt-${Date.now()}-2`,
+              actor: lecturerName,
+              actionEn: "Delivered to lecturer inbox",
+              actionId: "Diterima di kotak laporan dosen",
+              timestamp: clockNow,
+            },
+          ],
         },
         ...prev.reports,
       ],
@@ -1719,11 +1753,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         {
           id: `act-${Date.now()}`,
           groupId: input.groupId,
-          groupName: group?.name ?? "Team Orion",
+          groupName: group?.name ?? "Group",
           actorName: currentUser.name,
           action: "reported inactivity",
           target: input.targetMemberName,
-          timestamp: "Just now",
+          timestamp: clockNow,
           type: "report",
         },
         ...prev.activities,
@@ -1733,8 +1767,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: `notif-${Date.now()}-lec`,
           userId: lecturerId,
           title: "New inactive-member report",
-          body: `${group?.name ?? "Team Orion"}: report regarding ${input.targetMemberName}.`,
-          timestamp: "Just now",
+          body: `${group?.name ?? "Group"}: report regarding ${input.targetMemberName} (${clockNow}).`,
+          timestamp: clockNow,
           read: false,
           href: "/lecturer/reports",
         },
@@ -1744,10 +1778,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 id: `notif-${Date.now()}-tgt`,
                 userId: targetUser.id,
                 title: "Inactivity report submitted",
-                body: `An anonymous teammate in ${group?.name ?? "Team Orion"} flagged inactivity on your sub-task.`,
-                timestamp: "Just now",
+                body: `An anonymous teammate in ${group?.name ?? "your group"} flagged inactivity (${clockNow}).`,
+                timestamp: clockNow,
                 read: false,
-                href: "/student/workspace",
+                href: "/student/reports",
               },
             ]
           : []),
@@ -1761,28 +1795,179 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const resolveReport = (reportId: string, lecturerNote?: string) => {
-    setState((prev) => ({
+  const resolveReport = (
+    reportId: string,
+    lecturerNote?: string,
+    verdict: ReportVerdict = "valid_inactive"
+  ) => {
+    const clockNow = formatNowClock();
+    const targetReport = state.reports.find((r) => r.id === reportId);
+    const verdictEn =
+      verdict === "false_alarm"
+        ? "Lecturer decided: Report unfounded (member is active)"
+        : "Lecturer decided: Confirmed inactive / action required";
+    const verdictId =
+      verdict === "false_alarm"
+        ? "Keputusan dosen: Laporan tidak terbukti (anggota aktif bekerja)"
+        : "Keputusan dosen: Terbukti kurang aktif / ditindaklanjuti";
+
+    applyAndSyncMutation((prev) => ({
       ...prev,
       reports: prev.reports.map((r) =>
         r.id === reportId
-          ? { ...r, status: "resolved", lecturerNote: lecturerNote ?? r.lecturerNote }
+          ? {
+              ...r,
+              status: "resolved",
+              verdict,
+              lecturerViewedAt: r.lecturerViewedAt ?? clockNow,
+              resolvedAt: clockNow,
+              lecturerName: r.lecturerName ?? currentUser.name,
+              lecturerNote: lecturerNote?.trim() || r.lecturerNote,
+              timeline: [
+                ...(r.timeline ?? []),
+                {
+                  id: `rt-${Date.now()}`,
+                  actor: currentUser.name,
+                  actionEn: lecturerNote?.trim()
+                    ? `${verdictEn} — "${lecturerNote.trim()}"`
+                    : verdictEn,
+                  actionId: lecturerNote?.trim()
+                    ? `${verdictId} — "${lecturerNote.trim()}"`
+                    : verdictId,
+                  timestamp: clockNow,
+                },
+              ],
+            }
           : r
       ),
+      notifications: targetReport
+        ? [
+            ...(targetReport.reporterId
+              ? [
+                  {
+                    id: `notif-${Date.now()}-rep`,
+                    userId: targetReport.reporterId,
+                    title: "Lecturer decided on report",
+                    body: `${currentUser.name}: ${verdictEn}`,
+                    timestamp: clockNow,
+                    read: false,
+                    href: "/student/reports",
+                  },
+                ]
+              : []),
+            ...(targetReport.targetMemberId
+              ? [
+                  {
+                    id: `notif-${Date.now()}-tgt`,
+                    userId: targetReport.targetMemberId,
+                    title: "Lecturer decision on report",
+                    body: `${currentUser.name}: ${verdictEn}`,
+                    timestamp: clockNow,
+                    read: false,
+                    href: "/student/reports",
+                  },
+                ]
+              : []),
+            ...prev.notifications,
+          ]
+        : prev.notifications,
     }));
     showToast(
-      state.lang === "ID" ? "Laporan ditandai selesai" : "Report marked as handled"
+      state.lang === "ID"
+        ? verdict === "false_alarm"
+          ? "Diputuskan tidak terbukti / anggota aktif"
+          : "Diputuskan terbukti tidak aktif"
+        : verdict === "false_alarm"
+        ? "Marked unfounded — member active"
+        : "Marked confirmed inactive"
     );
   };
 
   const updateReportNote = (reportId: string, lecturerNote: string) => {
-    setState((prev) => ({
+    const clockNow = formatNowClock();
+    applyAndSyncMutation((prev) => ({
       ...prev,
       reports: prev.reports.map((r) =>
-        r.id === reportId ? { ...r, lecturerNote } : r
+        r.id === reportId
+          ? {
+              ...r,
+              lecturerNote,
+              lecturerViewedAt: r.lecturerViewedAt ?? clockNow,
+              timeline: [
+                ...(r.timeline ?? []),
+                {
+                  id: `rt-${Date.now()}`,
+                  actor: currentUser.name,
+                  actionEn: `Updated lecturer note: "${lecturerNote}"`,
+                  actionId: `Memperbarui catatan dosen: "${lecturerNote}"`,
+                  timestamp: clockNow,
+                },
+              ],
+            }
+          : r
       ),
     }));
     showToast(state.lang === "ID" ? "Catatan dosen disimpan" : "Lecturer note saved");
+  };
+
+  const markReportsViewedByLecturer = () => {
+    if (currentUser.role !== "lecturer") return;
+    const needsMark = state.reports.some(
+      (r) => r.status === "open" && !r.lecturerViewedAt
+    );
+    if (!needsMark) return;
+    const clockNow = formatNowClock();
+    applyAndSyncMutation((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.status === "open" && !r.lecturerViewedAt
+          ? {
+              ...r,
+              lecturerViewedAt: clockNow,
+              lecturerName: r.lecturerName ?? currentUser.name,
+              timeline: [
+                ...(r.timeline ?? []),
+                {
+                  id: `rt-${Date.now()}-${r.id}`,
+                  actor: currentUser.name,
+                  actionEn: "Lecturer opened & reviewed report",
+                  actionId: "Dosen membuka & meninjau laporan",
+                  timestamp: clockNow,
+                },
+              ],
+            }
+          : r
+      ),
+    }));
+  };
+
+  const recordReportAction = (
+    reportId: string,
+    actionEn: string,
+    actionId: string
+  ) => {
+    const clockNow = formatNowClock();
+    applyAndSyncMutation((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.id === reportId
+          ? {
+              ...r,
+              lecturerViewedAt: r.lecturerViewedAt ?? clockNow,
+              timeline: [
+                ...(r.timeline ?? []),
+                {
+                  id: `rt-${Date.now()}`,
+                  actor: currentUser.name,
+                  actionEn,
+                  actionId,
+                  timestamp: clockNow,
+                },
+              ],
+            }
+          : r
+      ),
+    }));
   };
 
   const markNotificationRead = (notificationId: string) => {
@@ -2298,6 +2483,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         submitInactiveReport,
         resolveReport,
         updateReportNote,
+        markReportsViewedByLecturer,
+        recordReportAction,
         markNotificationRead,
         markAllNotificationsRead,
         submitThesisChapter,
