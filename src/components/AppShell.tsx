@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
+import { localizeNotification, localizeRelativeTime } from "@/lib/utils";
 
 interface NavItem {
   href: string;
@@ -659,7 +660,7 @@ export function AppShell({
       {notifOpen && (
         <div
           data-scroll-lock="true"
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
+          className="animate-backdrop-fade fixed inset-0 z-[60] flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setNotifOpen(false)}
         >
           <div
@@ -667,14 +668,16 @@ export function AppShell({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-[52px] px-4 border-b border-light-border dark:border-dark-border flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold">Notifications</h2>
+              <h2 className="text-[15px] font-semibold">
+                {state.lang === "ID" ? "Notifikasi" : "Notifications"}
+              </h2>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={markAllNotificationsRead}
                   className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
                 >
-                  Mark all read
+                  {state.lang === "ID" ? "Tandai semua dibaca" : "Mark all read"}
                 </button>
                 <button
                   type="button"
@@ -693,7 +696,9 @@ export function AppShell({
                   {state.lang === "ID" ? "Belum ada notifikasi." : "No notifications yet."}
                 </div>
               ) : (
-                userNotifications.map((n) => (
+                userNotifications.map((n) => {
+                  const locN = localizeNotification(n, state.lang);
+                  return (
                 <div
                   key={n.id}
                   className="p-4 flex flex-col gap-1 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
@@ -703,14 +708,14 @@ export function AppShell({
                       {!n.read && (
                         <span className="w-1.5 h-1.5 rounded-full bg-baton-amber shrink-0" />
                       )}
-                      <span>{n.title}</span>
+                      <span>{locN.title}</span>
                     </span>
                     <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {n.timestamp}
+                      {localizeRelativeTime(n.timestamp, state.lang)}
                     </span>
                   </div>
                   <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {n.body}
+                    {locN.body}
                   </p>
                   {n.href && (
                     <Link
@@ -725,7 +730,8 @@ export function AppShell({
                     </Link>
                   )}
                 </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

@@ -7,7 +7,12 @@ import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
-import { computeContribution, localizeDateText } from "@/lib/utils";
+import {
+  computeContribution,
+  formatHours,
+  localizeActivityEvent,
+  localizeRelativeTime,
+} from "@/lib/utils";
 
 function LecturerGroupDetailContent() {
   const params = useParams<{ id: string }>();
@@ -29,8 +34,12 @@ function LecturerGroupDetailContent() {
   );
 
   const [actorFilter, setActorFilter] = useState<string>("all");
+  const overdueSubtask = groupSubtasks.find((s) => s.status === "overdue");
+  const reassignCandidates = group.members.filter(
+    (m) => m.id !== overdueSubtask?.holderId
+  );
   const [reassignTargetId, setReassignTargetId] = useState<string>(
-    group.members[0]?.id ?? "u-raka"
+    reassignCandidates[0]?.id ?? group.members[0]?.id ?? "u-raka"
   );
   const [pdfOpen, setPdfOpen] = useState(false);
 
@@ -38,8 +47,6 @@ function LecturerGroupDetailContent() {
     actorFilter === "all"
       ? groupActivities
       : groupActivities.filter((a) => a.actorName === actorFilter);
-
-  const overdueSubtask = groupSubtasks.find((s) => s.status === "overdue");
 
   return (
     <AppShell breadcrumb={`${group.name} · ${group.courseCode}`}>
@@ -138,7 +145,7 @@ function LecturerGroupDetailContent() {
                         {m.acceptedHandovers}
                       </td>
                       <td className="pr-4 text-right font-mono text-[12px] tabular-nums">
-                        {m.avgHoldHours !== null ? `${m.avgHoldHours}h` : "—"}
+                        {m.avgHoldHours !== null ? formatHours(m.avgHoldHours, state.lang) : "—"}
                       </td>
                       <td className="text-right font-mono text-[13px] font-semibold tabular-nums">
                         {m.contributionPct}%
@@ -174,20 +181,23 @@ function LecturerGroupDetailContent() {
                   {isId ? "Belum ada aktivitas tercatat." : "No recorded activity."}
                 </p>
               ) : (
-                filteredActivities.map((act) => (
-                  <div key={act.id} className="py-3 flex items-center justify-between gap-4">
-                    <p className="text-[13px]">
-                      <span className="font-medium">{act.actorName}</span>{" "}
-                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {act.action}
-                      </span>{" "}
-                      <span>{act.target}</span>
-                    </p>
-                    <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
-                      {localizeDateText(act.timestamp, state.lang)}
-                    </span>
-                  </div>
-                ))
+                filteredActivities.map((act) => {
+                  const loc = localizeActivityEvent(act, state.lang);
+                  return (
+                    <div key={act.id} className="py-3 flex items-center justify-between gap-4">
+                      <p className="text-[13px]">
+                        <span className="font-medium">{loc.actorName}</span>{" "}
+                        <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {loc.action}
+                        </span>{" "}
+                        <span>{loc.target}</span>
+                      </p>
+                      <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
+                        {localizeRelativeTime(act.timestamp, state.lang)}
+                      </span>
+                    </div>
+                  );
+                })
               )}
             </div>
           </section>
@@ -214,7 +224,8 @@ function LecturerGroupDetailContent() {
                     {rep.targetMemberName}
                   </span>
                   <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isId ? "Dilaporkan oleh" : "Reported by"} {rep.reporterName} · {rep.createdAt}
+                    {isId ? "Dilaporkan oleh" : "Reported by"} {rep.reporterName} ·{" "}
+                    {localizeRelativeTime(rep.createdAt, state.lang)}
                   </span>
                 </div>
                 <p className="text-[12px] leading-5">{rep.reason}</p>
@@ -228,12 +239,24 @@ function LecturerGroupDetailContent() {
                       <SelectField
                         ariaLabel="Reassign target member"
                         size="sm"
-                        className="flex-1"
+                        className="flex-1 min-w-0"
                         value={reassignTargetId}
                         onValueChange={setReassignTargetId}
-                        options={group.members
-                          .filter((m) => m.id !== overdueSubtask.holderId)
-                          .map((m) => ({ value: m.id, label: m.name }))}
+                        options={reassignCandidates.map((m) => {
+                          const held = groupSubtasks.find(
+                            (s) =>
+                              s.holderId === m.id &&
+                              (s.status === "holding" ||
+                                s.status === "handover_pending" ||
+                                s.status === "returned")
+                          );
+                          const heldLabel = held
+                            ? isId
+                              ? ` — memegang ${held.title}`
+                              : ` — holding ${held.title}`
+                            : "";
+                          return { value: m.id, label: `${m.name}${heldLabel}` };
+                        })}
                       />
                       <button
                         type="button"

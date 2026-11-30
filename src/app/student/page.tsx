@@ -6,7 +6,11 @@ import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
-import { localizeDateText } from "@/lib/utils";
+import {
+  localizeActivityEvent,
+  localizeDateText,
+  localizeRelativeTime,
+} from "@/lib/utils";
 
 export default function StudentDashboardPage() {
   const { state, currentUser, joinCourse, remindMember } = useApp();
@@ -389,6 +393,7 @@ export default function StudentDashboardPage() {
                   : act.type === "return"
                   ? "bg-status-returned"
                   : "bg-baton-amber";
+              const loc = localizeActivityEvent(act, state.lang);
               return (
                 <div key={act.id} className="py-3 flex items-start gap-2.5">
                   <span
@@ -397,14 +402,14 @@ export default function StudentDashboardPage() {
                   />
                   <div className="flex flex-col gap-0.5 min-w-0">
                     <p className="text-[13px]">
-                      <span className="font-medium">{act.actorName}</span>{" "}
+                      <span className="font-medium">{loc.actorName}</span>{" "}
                       <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {act.action}
+                        {loc.action}
                       </span>{" "}
-                      <span>{act.target}</span>
+                      <span>{loc.target}</span>
                     </p>
                     <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-                      {act.groupName} · {act.timestamp}
+                      {act.groupName} · {localizeRelativeTime(act.timestamp, state.lang)}
                     </span>
                   </div>
                 </div>

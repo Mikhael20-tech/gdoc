@@ -166,3 +166,116 @@ export function localizeGroupIssue(
   return issueSummary;
 }
 
+/**
+ * Format duration in hours (e.g. "14h" EN / "14j" ID).
+ */
+export function formatHours(hours: number, lang: Language): string {
+  return lang === "ID" ? `${hours}j` : `${hours}h`;
+}
+
+/**
+ * Localize relative timestamp strings ("Just now", "5 min ago", "2h ago") and dates.
+ */
+export function localizeRelativeTime(ts: string, lang: Language): string {
+  const withMonth = localizeDateText(ts, lang);
+  if (lang === "EN") return withMonth;
+  if (withMonth === "Just now") return "Baru saja";
+  return withMonth
+    .replace(/\bJust now\b/g, "Baru saja")
+    .replace(/\b(\d+)\s*min ago\b/g, "$1 menit lalu")
+    .replace(/\b(\d+)\s*h ago\b/g, "$1 jam lalu")
+    .replace(/\b(\d+)\s*d ago\b/g, "$1 hari lalu");
+}
+
+/**
+ * Localize ActivityEvent actor, action, and target dynamically so EN <-> ID updates existing events.
+ */
+export function localizeActivityEvent(
+  act: { actorName: string; action: string; target: string },
+  lang: Language
+): { actorName: string; action: string; target: string } {
+  if (lang === "EN") {
+    return {
+      actorName: act.actorName,
+      action: act.action,
+      target: act.target,
+    };
+  }
+
+  const actorName = act.actorName === "System" ? "Sistem" : act.actorName;
+
+  const actionMap: Record<string, string> = {
+    "handed over": "menyerahkan",
+    accepted: "menerima",
+    "returned baton": "mengembalikan",
+    "flagged overdue": "menandai terlambat",
+    "sent reminder to": "mengirim pengingat ke",
+    "reported inactivity": "melaporkan ketidakaktifan",
+    reassigned: "memindahkan",
+    "published assignment": "memublikasikan tugas",
+    "submitted to lecturer": "mengirim ke dosen",
+    "joined course": "bergabung ke mata kuliah",
+    "created course": "membuat mata kuliah",
+    "resolved report for": "menandai selesai laporan untuk",
+    "approved thesis chapter": "menyetujui bab skripsi",
+    "requested revision on": "meminta revisi pada",
+  };
+
+  const action = actionMap[act.action] ?? act.action;
+
+  let target = act.target;
+  if (act.action === "accepted") {
+    target = target.replace(/ from /g, " dari ");
+  } else if (act.action === "reassigned") {
+    target = target.replace(/ from /g, " dari ").replace(/ to /g, " ke ");
+  } else if (act.action === "reported inactivity") {
+    target = target.replace(/^on /, "pada ");
+  }
+
+  return { actorName, action, target };
+}
+
+/**
+ * Localize NotificationItem title and body dynamically when lang === "ID".
+ */
+export function localizeNotification(
+  n: { title: string; body: string },
+  lang: Language
+): { title: string; body: string } {
+  if (lang === "EN") return { title: n.title, body: n.body };
+
+  const titleMap: Record<string, string> = {
+    "Handover from Raka Pratama": "Serah terima dari Raka Pratama",
+    "Handover accepted": "Serah terima diterima",
+    "Handover returned": "Serah terima dikembalikan",
+    "Sub-task overdue": "Sub-tugas terlambat",
+    "Lecturer reminder": "Pengingat dosen",
+    "Sub-task reassigned": "Sub-tugas dipindahkan",
+    "Sub-task reassigned to you": "Sub-tugas dipindahkan ke Anda",
+    "Inactivity report filed": "Laporan ketidakaktifan diajukan",
+    "New course created": "Mata kuliah baru dibuat",
+    "Joined course": "Bergabung ke mata kuliah",
+    "New assignment published": "Tugas baru dipublikasikan",
+  };
+
+  let title = titleMap[n.title] ?? n.title;
+  if (title.startsWith("Handover from ")) {
+    title = title.replace("Handover from ", "Serah terima dari ");
+  }
+
+  let body = n.body;
+  body = body
+    .replace(/^Waiting for your review: /, "Menunggu tinjauan Anda: ")
+    .replace(/^You are now the active holder of /, "Anda sekarang pemegang aktif ")
+    .replace(/ has been marked overdue in /, " ditandai terlambat di ")
+    .replace(/ sent you a reminder on /, " mengirim pengingat untuk ")
+    .replace(/ reassigned /, " memindahkan ")
+    .replace(/ to you\.$/, " kepada Anda.")
+    .replace(/ to ([^.]+)\.$/, " ke $1.")
+    .replace(/ returned (.+?) \((.+)\)$/, " mengembalikan $1 ($2)")
+    .replace(/ accepted (.+?) in /, " menerima $1 di ")
+    .replace(/ filed an inactivity report on /, " mengajukan laporan ketidakaktifan pada ");
+
+  return { title, body };
+}
+

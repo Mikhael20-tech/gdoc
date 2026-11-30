@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
+import { localizeActivityEvent, localizeRelativeTime } from "@/lib/utils";
 
 export default function LecturerReportsPage() {
   const {
@@ -95,7 +96,7 @@ export default function LecturerReportsPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-col gap-0.5">
                       <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {rep.courseCode} · {rep.groupName} · {rep.createdAt}
+                        {rep.courseCode} · {rep.groupName} · {localizeRelativeTime(rep.createdAt, state.lang)}
                       </span>
                       <h2 className="text-[16px] font-semibold">
                         {isId ? "Anggota dilaporkan:" : "Reported member:"}{" "}
@@ -141,14 +142,17 @@ export default function LecturerReportsPage() {
                       <span className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {isId ? "Log aktivitas terkait:" : "Related activity log:"}
                       </span>
-                      {memberLogs.slice(0, 3).map((l) => (
-                        <span
-                          key={l.id}
-                          className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary"
-                        >
-                          • {l.timestamp} — {l.actorName} {l.action} {l.target}
-                        </span>
-                      ))}
+                      {memberLogs.slice(0, 3).map((l) => {
+                        const loc = localizeActivityEvent(l, state.lang);
+                        return (
+                          <span
+                            key={l.id}
+                            className="font-mono text-[11px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary"
+                          >
+                            • {localizeRelativeTime(l.timestamp, state.lang)} — {loc.actorName} {loc.action} {loc.target}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
 

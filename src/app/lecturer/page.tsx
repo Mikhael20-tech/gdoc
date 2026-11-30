@@ -6,7 +6,12 @@ import { AppShell } from "@/components/AppShell";
 import { SelectField } from "@/components/SelectField";
 import { useApp } from "@/lib/store";
 import { Course } from "@/lib/types";
-import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
+import {
+  localizeActivityEvent,
+  localizeDateText,
+  localizeGroupIssue,
+  localizeRelativeTime,
+} from "@/lib/utils";
 
 export default function LecturerDashboardPage() {
   const { state, createCourse, remindMember, showToast } = useApp();
@@ -312,20 +317,23 @@ export default function LecturerDashboardPage() {
             {isId ? "Aktivitas terbaru" : "Recent activity"}
           </h2>
           <div className="divide-y divide-light-border dark:divide-dark-border">
-            {state.activities.slice(0, 4).map((act) => (
-              <div key={act.id} className="py-3 flex items-center justify-between gap-4">
-                <p className="text-[13px]">
-                  <span className="font-medium">{act.actorName}</span>{" "}
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {act.action}
-                  </span>{" "}
-                  <span>{act.target}</span>
-                </p>
-                <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
-                  {act.timestamp}
-                </span>
-              </div>
-            ))}
+            {state.activities.slice(0, 4).map((act) => {
+              const loc = localizeActivityEvent(act, state.lang);
+              return (
+                <div key={act.id} className="py-3 flex items-center justify-between gap-4">
+                  <p className="text-[13px]">
+                    <span className="font-medium">{loc.actorName}</span>{" "}
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {loc.action}
+                    </span>{" "}
+                    <span>{loc.target}</span>
+                  </p>
+                  <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
+                    {localizeRelativeTime(act.timestamp, state.lang)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>

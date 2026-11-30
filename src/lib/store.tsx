@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { INITIAL_STATE } from "./mock-data";
 import { supabase, SUPABASE_ROW_ID } from "./supabase";
 import { computeContribution } from "./utils";
@@ -16,7 +17,8 @@ import {
   User,
 } from "./types";
 
-const STORAGE_KEY = "academiaflow_state_v2";
+const DEMO_STORAGE_KEY = "af:demo";
+const PREFS_STORAGE_KEY = "af:prefs";
 
 interface ToastMessage {
   id: string;
@@ -74,6 +76,7 @@ interface AppContextValue {
   approveThesisChapter: (chapterId: string, advisorNote?: string) => void;
   returnThesisChapter: (chapterId: string, advisorNote: string) => void;
   resetDemoData: () => void;
+  consumeSuppressGuardToast: () => boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -108,6 +111,7 @@ function recomputeGroupStats(
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [dbStatus, setDbStatus] = useState<"connecting" | "connected" | "local">(
@@ -115,19 +119,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const skipNextRemotePush = useRef(false);
+  const suppressGuardToastRef = useRef(false);
+  const lastReminderRef = useRef<Record<string, number>>({});
+
+  const consumeSuppressGuardToast = () => {
+    const val = suppressGuardToastRef.current;
+    suppressGuardToastRef.current = false;
+    return val;
+  };
 
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as AppState;
-          if (parsed && parsed.users && parsed.courses) {
-            setState(parsed);
-          }
-        }
+        const rawDemo = localStorage.getItem(DEMO_STORAGE_KEY);
+        const rawPrefs = localStorage.getItem(PREFS_STORAGE_KEY);
+        const parsedDemo = rawDemo ? (JSON.parse(rawDemo) as Partial<AppState>) : null;
+        const parsedPrefs = rawPrefs
+          ? (JSON.parse(rawPrefs) as { theme?: ThemeMode; lang?: Language })
+          : null;
+
+        setState((prev) => ({
+          ...prev,
+          ...(parsedDemo && parsedDemo.users && parsedDemo.courses ? parsedDemo : {}),
+          theme: parsedPrefs?.theme ?? prev.theme,
+          lang: parsedPrefs?.lang ?? prev.lang,
+        }));
       } catch {
         // ignore storage errors
       }
@@ -218,7 +236,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const { theme, lang, ...demoOnly } = state;
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoOnly));
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ theme, lang }));
     } catch {
       // ignore storage errors
     }
@@ -298,7 +318,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => {
       const next = { ...prev, currentUserId: userId };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        const { theme, lang, ...demoOnly } = next;
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoOnly));
+        localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ theme, lang }));
       } catch {
         // ignore
       }
@@ -872,14 +894,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ...s,
               holderId: member.id,
               holderName: member.name,
-              status: s.status === "overdue" ? "holding" : s.status,
+              status: "holding",
               updatedAt: `Reassigned to ${member.name.split(" ")[0]}`,
               history: [
                 ...(s.history ?? []),
                 {
                   id: `h-${Date.now()}`,
                   actor: currentUser.name,
-                  action: `reassigned sub-task to ${member.name}`,
+                  action: `reassigned sub-task from ${st.holderName} to ${member.name}`,
                   timestamp: "Just now",
                 },
               ],
@@ -893,7 +915,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           groupName,
           actorName: currentUser.name,
           action: "reassigned",
-          target: `${st.title} → ${member.name}`,
+          target: `${st.title} from ${st.holderName} to ${member.name}`,
           timestamp: "Just now",
           type: "remind",
         },
@@ -909,6 +931,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           read: false,
           href: "/student/workspace",
         },
+        ...(st.holderId && st.holderId !== member.id
+          ? [
+              {
+                id: `notif-${Date.now() + 1}`,
+                userId: st.holderId,
+                title: "Sub-task reassigned",
+                body: `${currentUser.name} reassigned "${st.title}" to ${member.name}.`,
+                timestamp: "Just now",
+                read: false,
+                href: "/student/workspace",
+              },
+            ]
+          : []),
         ...prev.notifications,
       ],
     }));
@@ -924,6 +959,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     context: string,
     targetUserId?: string
   ) => {
+    const now = Date.now();
+    const lastSent = lastReminderRef.current[targetName] ?? 0;
+    if (now - lastSent < 60_000) {
+      showToast(
+        state.lang === "ID"
+          ? "Pengingat sudah dikirim barusan"
+          : "Reminder already sent just now"
+      );
+      return;
+    }
+    lastReminderRef.current[targetName] = now;
     const matchedUser =
       (targetUserId && state.users.find((u) => u.id === targetUserId)) ||
       state.users.find(
@@ -1229,8 +1275,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(INITIAL_STATE);
+    suppressGuardToastRef.current = true;
+    lastReminderRef.current = {};
+    localStorage.removeItem(DEMO_STORAGE_KEY);
+    setState((prev) => ({
+      ...INITIAL_STATE,
+      theme: prev.theme,
+      lang: prev.lang,
+    }));
     if (supabase && dbStatus === "connected") {
       supabase
         .from("af_app_state")
@@ -1243,6 +1295,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           // reset remote
         });
     }
+    router.replace("/student");
     showToast(
       state.lang === "ID"
         ? "Data demo dikembalikan ke awal"
@@ -1283,6 +1336,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         approveThesisChapter,
         returnThesisChapter,
         resetDemoData,
+        consumeSuppressGuardToast,
       }}
     >
       {children}

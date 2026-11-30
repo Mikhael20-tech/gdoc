@@ -185,15 +185,15 @@ export default function LandingPage() {
             </span>
             <p className="text-[14px] font-medium">
               {isId
-                ? "Tersedia sekarang: tugas kelompok mata kuliah & bimbingan skripsi / TA (Fase 2)"
-                : "Available now: course group projects & Phase 2 thesis supervision"}
+                ? "Tersedia sekarang: tugas kelompok mata kuliah · Berikutnya (Fase 2): bimbingan skripsi / TA"
+                : "Available now: course group projects · Next up (Phase 2): thesis / final-year supervision"}
             </p>
           </div>
           <Link
             href="/thesis"
             className="min-h-[34px] px-4 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[13px] font-medium shrink-0"
           >
-            {isId ? "Buka Fase 2 →" : "Open Phase 2 →"}
+            {isId ? "Lihat rencana Fase 2 →" : "Preview Phase 2 →"}
           </Link>
         </section>
       </main>

@@ -7,7 +7,13 @@ import { SelectField } from "@/components/SelectField";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
 import { Subtask } from "@/lib/types";
-import { computeContribution, formatCount, localizeDateText } from "@/lib/utils";
+import {
+  computeContribution,
+  formatCount,
+  localizeActivityEvent,
+  localizeDateText,
+  localizeRelativeTime,
+} from "@/lib/utils";
 
 export default function GroupWorkspacePage() {
   const {
@@ -468,20 +474,23 @@ export default function GroupWorkspacePage() {
           key="tab-activity"
           className="animate-tab-enter bento-card rounded-3xl border p-6 divide-y divide-light-border dark:divide-dark-border"
         >
-          {groupActivities.map((act) => (
-            <div key={act.id} className="py-3 flex items-center justify-between gap-4">
-              <p className="text-[13px]">
-                <span className="font-medium">{act.actorName}</span>{" "}
-                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {act.action}
-                </span>{" "}
-                <span>{act.target}</span>
-              </p>
-              <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
-                {act.timestamp}
-              </span>
-            </div>
-          ))}
+          {groupActivities.map((act) => {
+            const loc = localizeActivityEvent(act, state.lang);
+            return (
+              <div key={act.id} className="py-3 flex items-center justify-between gap-4">
+                <p className="text-[13px]">
+                  <span className="font-medium">{loc.actorName}</span>{" "}
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {loc.action}
+                  </span>{" "}
+                  <span>{loc.target}</span>
+                </p>
+                <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
+                  {localizeRelativeTime(act.timestamp, state.lang)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -489,7 +498,7 @@ export default function GroupWorkspacePage() {
       {selectedSubtask && (
         <div
           data-scroll-lock="true"
-          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
+          className="animate-backdrop-fade fixed inset-0 z-[60] flex justify-end bg-black/40 backdrop-blur-xs overscroll-contain"
           onClick={() => setSelectedSubtaskId(null)}
         >
           <div
@@ -694,7 +703,7 @@ export default function GroupWorkspacePage() {
       {handoverOpen && lockedSubtask && (
         <div
           data-scroll-lock="true"
-          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
+          className="animate-backdrop-fade fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm overscroll-contain"
           onClick={() => setHandoverOpen(false)}
         >
           <div
