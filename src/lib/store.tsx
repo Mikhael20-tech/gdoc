@@ -59,7 +59,9 @@ interface AppContextValue {
     section: string;
     semester?: string;
   }) => Course;
+  deleteCourse: (courseId: string) => void;
   createAssignment: (input: Omit<Assignment, "id" | "groupCount">) => Assignment;
+  deleteAssignment: (assignmentId: string) => void;
   handoverBaton: (input: {
     subtaskId: string;
     toMemberId: string;
@@ -568,37 +570,158 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newCourse;
   };
 
+  const deleteCourse = (courseId: string) => {
+    const removedGroupIds = new Set(
+      state.groups.filter((g) => g.courseId === courseId).map((g) => g.id)
+    );
+    const applyRemoval = (s: AppState): AppState => ({
+      ...s,
+      courses: s.courses.filter((c) => c.id !== courseId),
+      assignments: s.assignments.filter((a) => a.courseId !== courseId),
+      groups: s.groups.filter((g) => g.courseId !== courseId),
+      subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
+      handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
+      reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
+    });
+
+    if (supabase) {
+      skipNextRemotePush.current = true;
+    }
+    setState((prev) => applyRemoval(prev));
+
+    if (supabase) {
+      const sb = supabase;
+      (async () => {
+        try {
+          const { data } = await sb
+            .from("af_app_state")
+            .select("payload")
+            .eq("id", SUPABASE_ROW_ID)
+            .maybeSingle();
+          const remote = (data?.payload as AppState | undefined) ?? state;
+          const nextPayload = applyRemoval(remote);
+          await sb.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: nextPayload,
+            updated_at: new Date().toISOString(),
+          });
+          setDbStatus("connected");
+        } catch {
+          // handled locally
+        }
+      })();
+    }
+
+    showToast(state.lang === "ID" ? "Mata kuliah dihapus" : "Course deleted");
+  };
+
   const createAssignment = (input: Omit<Assignment, "id" | "groupCount">) => {
     const course = state.courses.find((c) => c.id === input.courseId);
-    const groupCount = course?.groupCount || 11;
+    const groupCount = course?.groupCount ?? 0;
     const newAssignment: Assignment = {
       ...input,
       id: `a-${Date.now()}`,
       groupCount,
     };
+    const newAct = {
+      id: `act-${Date.now()}`,
+      groupId: "course",
+      groupName: input.courseCode,
+      actorName: currentUser.name,
+      action: "published assignment",
+      target: input.title,
+      timestamp: "Just now",
+      type: "course" as const,
+    };
+
+    if (supabase) {
+      skipNextRemotePush.current = true;
+    }
     setState((prev) => ({
       ...prev,
       assignments: [newAssignment, ...prev.assignments],
-      activities: [
-        {
-          id: `act-${Date.now()}`,
-          groupId: "course",
-          groupName: input.courseCode,
-          actorName: currentUser.name,
-          action: "published assignment",
-          target: input.title,
-          timestamp: "Just now",
-          type: "course",
-        },
-        ...prev.activities,
-      ],
+      activities: [newAct, ...prev.activities],
     }));
+
+    if (supabase) {
+      const sb = supabase;
+      (async () => {
+        try {
+          const { data } = await sb
+            .from("af_app_state")
+            .select("payload")
+            .eq("id", SUPABASE_ROW_ID)
+            .maybeSingle();
+          const remote = (data?.payload as AppState | undefined) ?? state;
+          const mergedAssignments = [
+            newAssignment,
+            ...(remote.assignments ?? []).filter((a) => a.id !== newAssignment.id),
+          ];
+          await sb.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: {
+              ...remote,
+              assignments: mergedAssignments,
+              activities: [newAct, ...(remote.activities ?? [])],
+            },
+            updated_at: new Date().toISOString(),
+          });
+          setDbStatus("connected");
+        } catch {
+          // handled locally
+        }
+      })();
+    }
+
     showToast(
       state.lang === "ID"
-        ? `Tugas dipublikasikan ke ${groupCount} kelompok`
-        : `Published assignment to ${groupCount} groups`
+        ? "Tugas berhasil dipublikasikan"
+        : "Assignment published"
     );
     return newAssignment;
+  };
+
+  const deleteAssignment = (assignmentId: string) => {
+    const removedGroupIds = new Set(
+      state.groups.filter((g) => g.assignmentId === assignmentId).map((g) => g.id)
+    );
+    const applyRemoval = (s: AppState): AppState => ({
+      ...s,
+      assignments: s.assignments.filter((a) => a.id !== assignmentId),
+      groups: s.groups.filter((g) => g.assignmentId !== assignmentId),
+      subtasks: s.subtasks.filter((st) => !removedGroupIds.has(st.groupId)),
+      handovers: s.handovers.filter((h) => !removedGroupIds.has(h.groupId)),
+      reports: s.reports.filter((r) => !removedGroupIds.has(r.groupId)),
+    });
+
+    if (supabase) {
+      skipNextRemotePush.current = true;
+    }
+    setState((prev) => applyRemoval(prev));
+
+    if (supabase) {
+      const sb = supabase;
+      (async () => {
+        try {
+          const { data } = await sb
+            .from("af_app_state")
+            .select("payload")
+            .eq("id", SUPABASE_ROW_ID)
+            .maybeSingle();
+          const remote = (data?.payload as AppState | undefined) ?? state;
+          await sb.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: applyRemoval(remote),
+            updated_at: new Date().toISOString(),
+          });
+          setDbStatus("connected");
+        } catch {
+          // handled locally
+        }
+      })();
+    }
+
+    showToast(state.lang === "ID" ? "Tugas dihapus" : "Assignment deleted");
   };
 
   const handoverBaton = (input: {
@@ -1749,7 +1872,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         switchUser,
         joinCourse,
         createCourse,
+        deleteCourse,
         createAssignment,
+        deleteAssignment,
         handoverBaton,
         acceptHandover,
         returnHandover,

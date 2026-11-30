@@ -9,12 +9,13 @@ import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
 
 export default function LecturerAssignmentsPage() {
   const router = useRouter();
-  const { state } = useApp();
+  const { state, deleteAssignment } = useApp();
   const isId = state.lang === "ID";
 
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
     state.assignments[0]?.id ?? ""
   );
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [filter, setFilter] = useState<
     "all" | "on_track" | "stalled" | "overdue" | "reports"
   >("all");
@@ -91,13 +92,24 @@ export default function LecturerAssignmentsPage() {
               groupsForA.some((g) => g.id === r.groupId)
           ).length;
           const selected = a.id === activeAssignment?.id;
+          const confirming = confirmDeleteId === a.id;
 
           return (
-            <button
+            <div
               key={a.id}
-              type="button"
-              onClick={() => setSelectedAssignmentId(a.id)}
-              className={`bento-card glass-card-hover rounded-3xl border p-5 text-left flex flex-col gap-2 ${
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                setSelectedAssignmentId(a.id);
+                if (confirmDeleteId && confirmDeleteId !== a.id) setConfirmDeleteId(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedAssignmentId(a.id);
+                }
+              }}
+              className={`bento-card glass-card-hover rounded-3xl border p-5 text-left flex flex-col gap-2 cursor-pointer ${
                 selected ? "border-baton-amber ring-1 ring-baton-amber/30" : ""
               }`}
             >
@@ -110,21 +122,58 @@ export default function LecturerAssignmentsPage() {
                 </span>
               </div>
               <h2 className="text-[15px] font-semibold">{a.title}</h2>
-              <div className="flex flex-wrap items-center gap-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1">
-                <span>
-                  {groupsForA.length > 0
-                    ? isId
-                      ? `${onTrack} lancar · ${stalled} macet · ${overdue} terlambat`
-                      : `${onTrack} on track · ${stalled} stalled · ${overdue} overdue`
-                    : `${a.groupCount} ${isId ? "kelompok" : "groups"}`}
-                </span>
-                {openReps > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-status-overdue/12 text-status-overdue font-medium">
-                    {openReps} {isId ? "laporan" : "open report"}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {groupsForA.length > 0
+                      ? isId
+                        ? `${onTrack} lancar · ${stalled} macet · ${overdue} terlambat`
+                        : `${onTrack} on track · ${stalled} stalled · ${overdue} overdue`
+                      : `${a.groupCount} ${isId ? "kelompok" : "groups"}`}
                   </span>
-                )}
+                  {openReps > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-status-overdue/12 text-status-overdue font-medium">
+                      {openReps} {isId ? "laporan" : "open report"}
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className="flex items-center gap-1.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {confirming ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteAssignment(a.id);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-status-overdue text-white text-[11px] font-medium hover:opacity-90"
+                      >
+                        {isId ? "Ya, hapus" : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 rounded-lg border border-light-border dark:border-dark-border text-[11px] hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                      >
+                        {isId ? "Batal" : "Cancel"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(a.id)}
+                      className="px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-[11px] text-status-overdue hover:bg-status-overdue/10"
+                    >
+                      {isId ? "Hapus" : "Delete"}
+                    </button>
+                  )}
+                </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </section>

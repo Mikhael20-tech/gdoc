@@ -13,10 +13,12 @@ import { computeContribution, localizeGroupIssue } from "@/lib/utils";
 function LecturerCoursesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, remindMember } = useApp();
+  const { state, remindMember, deleteCourse } = useApp();
+  const isId = state.lang === "ID";
   const [tab, setTab] = useState<"groups" | "students">("groups");
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [confirmDeleteCourse, setConfirmDeleteCourse] = useState(false);
 
   const courseParam = searchParams.get("course");
   const course =
@@ -109,8 +111,38 @@ function LecturerCoursesContent() {
             href="/lecturer/assignments/new"
             className="min-h-[36px] px-4 inline-flex items-center rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
           >
-            New assignment
+            {isId ? "Tugas baru" : "New assignment"}
           </Link>
+          {confirmDeleteCourse ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  deleteCourse(course.id);
+                  setConfirmDeleteCourse(false);
+                  router.push("/lecturer");
+                }}
+                className="min-h-[36px] px-3 rounded-lg bg-status-overdue text-white text-[12px] font-medium hover:opacity-90"
+              >
+                {isId ? "Ya, hapus kelas" : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCourse(false)}
+                className="min-h-[36px] px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px]"
+              >
+                {isId ? "Batal" : "Cancel"}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteCourse(true)}
+              className="min-h-[36px] px-3 rounded-lg border border-light-border dark:border-dark-border text-[13px] text-status-overdue hover:bg-status-overdue/10"
+            >
+              {isId ? "Hapus kelas" : "Delete course"}
+            </button>
+          )}
         </div>
       </section>
 
