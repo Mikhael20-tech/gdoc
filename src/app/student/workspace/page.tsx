@@ -344,13 +344,23 @@ export default function GroupWorkspacePage() {
                     >
                       <div className="inline-flex items-center gap-3">
                         {canHandover && (
-                          <button
-                            type="button"
-                            onClick={() => openHandoverFor(st)}
-                            className="text-[12px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
-                          >
-                            {isId ? "Serahkan" : "Hand over"}
-                          </button>
+                          st.order === subtasks[subtasks.length - 1]?.order ? (
+                            <button
+                              type="button"
+                              onClick={() => submitToLecturer(st.id)}
+                              className="text-[12px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
+                            >
+                              {isId ? "Kirim ke dosen" : "Submit to lecturer"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openHandoverFor(st)}
+                              className="text-[12px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
+                            >
+                              {isId ? "Serahkan" : "Hand over"}
+                            </button>
+                          )
                         )}
                         {st.status === "overdue" && (
                           <button

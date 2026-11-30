@@ -555,8 +555,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const acceptHandover = (handoverId: string) => {
     const ho = state.handovers.find((h) => h.id === handoverId);
-    if (!ho) return;
+    if (!ho || ho.status !== "pending") return;
     setState((prev) => {
+      const latestHo = prev.handovers.find((h) => h.id === handoverId);
+      if (!latestHo || latestHo.status !== "pending") return prev;
       const completedSubtask = prev.subtasks.find((s) => s.id === ho.subtaskId);
       const nextSubtask =
         prev.subtasks.find(
@@ -667,8 +669,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const returnHandover = (handoverId: string, reason: string) => {
     const ho = state.handovers.find((h) => h.id === handoverId);
-    if (!ho) return;
+    if (!ho || ho.status !== "pending") return;
     setState((prev) => {
+      const latestHo = prev.handovers.find((h) => h.id === handoverId);
+      if (!latestHo || latestHo.status !== "pending") return prev;
       const nextSubtasks = prev.subtasks.map((s) =>
         s.id === ho.subtaskId
           ? {
@@ -852,9 +856,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const reassignSubtask = (subtaskId: string, newMemberId: string) => {
     const st = state.subtasks.find((s) => s.id === subtaskId);
-    const member = state.users.find((u) => u.id === newMemberId);
-    if (!st || !member) return;
+    if (!st) return;
     const group = state.groups.find((g) => g.id === st.groupId);
+    const member =
+      state.users.find((u) => u.id === newMemberId) ??
+      group?.members.find((m) => m.id === newMemberId);
+    if (!member) return;
     const groupName = group?.name ?? "Team Orion";
 
     setState((prev) => ({
