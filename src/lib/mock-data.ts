@@ -8,6 +8,7 @@ export const DEFAULT_USERS: User[] = [
     email: "mikhael@telkomuniversity.ac.id",
     role: "lecturer",
     institution: "Telkom University Surabaya",
+    password: "123",
   },
   {
     id: "u-allfridho",
@@ -16,6 +17,7 @@ export const DEFAULT_USERS: User[] = [
     email: "allfridhoprima@student.telkomuniversity.ac.id",
     role: "student",
     institution: "Telkom University Surabaya",
+    password: "123",
   },
   {
     id: "u-cris",
@@ -24,6 +26,7 @@ export const DEFAULT_USERS: User[] = [
     email: "cris@student.telkomuniversity.ac.id",
     role: "student",
     institution: "Telkom University Surabaya",
+    password: "123",
   },
 ];
 

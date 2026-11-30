@@ -20,7 +20,7 @@ import {
 
 const DEMO_STORAGE_KEY = "af:demo";
 const DEMO_VERSION_KEY = "af:demo:version";
-const DEMO_VERSION = "6";
+const DEMO_VERSION = "7";
 const PREFS_STORAGE_KEY = "af:prefs";
 
 const GUEST_USER: User = {
@@ -1508,7 +1508,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (
       found.password &&
       password !== undefined &&
-      password !== "••••••••" &&
       password !== found.password
     ) {
       return {
