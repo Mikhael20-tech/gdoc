@@ -129,9 +129,13 @@ export default function StudentCoursesPage() {
             className="animate-modal-pop w-full max-w-[440px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-[16px] font-semibold">Join a course</h2>
+            <h2 className="text-[16px] font-semibold">
+              {isId ? "Gabung mata kuliah" : "Join a course"}
+            </h2>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Try <span className="font-mono">SE26K9</span> for Software Engineering.
+              {isId ? "Coba kode " : "Try "}
+              <span className="font-mono">SE26K9</span>{" "}
+              {isId ? "untuk Rekayasa Perangkat Lunak." : "for Software Engineering."}
             </p>
             <form onSubmit={handleJoin} noValidate className="flex flex-col gap-3">
               <input
@@ -149,15 +153,15 @@ export default function StudentCoursesPage() {
                 <button
                   type="button"
                   onClick={() => setJoinOpen(false)}
-                  className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
+                  className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
                 >
-                  Cancel
+                  {isId ? "Batal" : "Cancel"}
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                  className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
                 >
-                  Join
+                  {isId ? "Gabung" : "Join"}
                 </button>
               </div>
             </form>

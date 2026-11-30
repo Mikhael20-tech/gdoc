@@ -7,7 +7,8 @@ import { useApp } from "@/lib/store";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { switchUser, showToast } = useApp();
+  const { state, switchUser, showToast } = useApp();
+  const isId = state.lang === "ID";
   const [email, setEmail] = useState("raka.pratama@telkomuniversity.ac.id");
   const [password, setPassword] = useState("••••••••");
   const [error, setError] = useState("");
@@ -15,7 +16,11 @@ export default function SignInPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@") || !email.includes(".")) {
-      setError("Enter a valid university email address.");
+      setError(
+        isId
+          ? "Masukkan alamat email universitas yang valid."
+          : "Enter a valid university email address."
+      );
       return;
     }
     setError("");
@@ -29,7 +34,7 @@ export default function SignInPage() {
       switchUser("u-raka");
       router.push("/student");
     }
-    showToast("Signed in to AcademiaFlow");
+    showToast(isId ? "Berhasil masuk ke AcademiaFlow" : "Signed in to AcademiaFlow");
   };
 
   return (

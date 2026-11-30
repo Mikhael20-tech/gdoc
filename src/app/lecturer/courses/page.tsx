@@ -316,15 +316,18 @@ function LecturerCoursesContent() {
           onClick={() => setPdfOpen(false)}
         >
           <div
-            className="animate-modal-pop w-full max-w-[560px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
+            className="animate-modal-pop print-sheet w-full max-w-[560px] rounded-2xl border glass-elevated p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="no-print flex items-center justify-between">
               <h2 className="text-[16px] font-semibold">
-                Export preview — Contribution & Baton Audit (PDF)
+                {state.lang === "ID"
+                  ? "Pratinjau ekspor — Audit Kontribusi & Estafet (PDF)"
+                  : "Export preview — Contribution & Baton Audit (PDF)"}
               </h2>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setPdfOpen(false)}
                 className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
               >
@@ -366,20 +369,20 @@ function LecturerCoursesContent() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="no-print flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPdfOpen(false)}
-                className="h-9 px-4 rounded-lg border border-light-border dark:border-dark-border text-[13px]"
+                className="h-9 px-4 rounded-xl border border-light-border dark:border-dark-border text-[13px]"
               >
-                Close
+                {state.lang === "ID" ? "Tutup" : "Close"}
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
+                className="h-9 px-4 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[13px] font-medium"
               >
-                Print / Save PDF
+                {state.lang === "ID" ? "Cetak / Simpan PDF" : "Print / Save PDF"}
               </button>
             </div>
           </div>
