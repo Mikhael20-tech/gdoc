@@ -519,18 +519,12 @@ export function AppShell({
                   </svg>
                   {(!sidebarCollapsed || mobileMenuOpen) && (
                     <span className="truncate">
-                      {isLecturer
-                        ? state.lang === "ID"
-                          ? "Bimbingan skripsi"
-                          : "Thesis supervision"
-                        : state.lang === "ID"
-                        ? "Skripsi"
-                        : "Thesis"}
+                      {state.lang === "ID" ? "Skripsi" : "Thesis"}
                     </span>
                   )}
                 </span>
                 {(!sidebarCollapsed || mobileMenuOpen) && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-baton-amber/15 text-baton-amber-light dark:text-baton-amber font-medium">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-baton-amber/15 text-baton-amber-light dark:text-baton-amber font-medium whitespace-nowrap shrink-0">
                     {state.lang === "ID" ? "Fase 2" : "Phase 2"}
                   </span>
                 )}

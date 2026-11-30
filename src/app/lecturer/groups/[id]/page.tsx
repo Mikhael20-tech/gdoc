@@ -275,6 +275,7 @@ function LecturerGroupDetailContent() {
                         <input
                           type="date"
                           min="2026-12-05"
+                          max="2026-12-20"
                           value={reassignDueIso}
                           onChange={(e) => {
                             setReassignDueIso(e.target.value);
@@ -286,11 +287,36 @@ function LecturerGroupDetailContent() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!reassignDueIso || reassignDueIso < "2026-12-05") {
+                          const match = reassignDueIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                          if (!match) {
+                            setReassignDueErr(
+                              isId ? "Masukkan tanggal tenggat yang valid." : "Enter a valid due date."
+                            );
+                            return;
+                          }
+                          const y = Number(match[1]);
+                          const m = Number(match[2]);
+                          const d = Number(match[3]);
+                          const parsed = new Date(y, m - 1, d);
+                          const isValidCal =
+                            y >= 2026 &&
+                            y <= 2030 &&
+                            parsed.getFullYear() === y &&
+                            parsed.getMonth() === m - 1 &&
+                            parsed.getDate() === d;
+                          if (!isValidCal || reassignDueIso < "2026-12-05") {
                             setReassignDueErr(
                               isId
-                                ? "Tenggat baru tidak boleh di masa lalu."
-                                : "New due date cannot be in the past."
+                                ? "Tenggat baru tidak boleh sebelum 5 Des 2026."
+                                : "New due date cannot be before 5 Dec 2026."
+                            );
+                            return;
+                          }
+                          if (reassignDueIso > "2026-12-20") {
+                            setReassignDueErr(
+                              isId
+                                ? "Tenggat baru tidak boleh melewati tenggat tugas (20 Des 2026)."
+                                : "New due date cannot exceed assignment due date (20 Dec 2026)."
                             );
                             return;
                           }

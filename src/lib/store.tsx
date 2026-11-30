@@ -19,6 +19,8 @@ import {
 } from "./types";
 
 const DEMO_STORAGE_KEY = "af:demo";
+const DEMO_VERSION_KEY = "af:demo:version";
+const DEMO_VERSION = "4";
 const PREFS_STORAGE_KEY = "af:prefs";
 
 interface ToastMessage {
@@ -154,7 +156,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        const rawDemo = localStorage.getItem(DEMO_STORAGE_KEY);
+        const storedVersion = localStorage.getItem(DEMO_VERSION_KEY);
+        if (storedVersion !== DEMO_VERSION) {
+          localStorage.removeItem(DEMO_STORAGE_KEY);
+          localStorage.setItem(DEMO_VERSION_KEY, DEMO_VERSION);
+        }
+        const rawDemo = storedVersion === DEMO_VERSION ? localStorage.getItem(DEMO_STORAGE_KEY) : null;
         const rawPrefs = localStorage.getItem(PREFS_STORAGE_KEY);
         const parsedDemo = rawDemo ? (JSON.parse(rawDemo) as Partial<AppState>) : null;
         const parsedPrefs = rawPrefs
@@ -200,9 +207,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (data?.payload) {
           const remote = data.payload as AppState;
           if (remote && remote.users && remote.courses) {
+            const normalizedSubtasks = (remote.subtasks ?? []).map((s) =>
+              s.id === "st-4" ? { ...s, lane: s.lane ?? ("parallel" as const) } : s
+            );
             skipNextRemotePush.current = true;
             setState((prev) => ({
               ...remote,
+              subtasks: normalizedSubtasks,
               // Keep per-browser active persona, theme, and language
               currentUserId: prev.currentUserId,
               theme: prev.theme,
