@@ -71,9 +71,9 @@ export default function StudentDashboardPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const handleJoin = (e: React.FormEvent) => {
+  const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = joinCourse(joinCode);
+    const res = await joinCourse(joinCode);
     if (!res.ok) {
       setJoinError(res.error ?? (isId ? "Kode tidak valid" : "Invalid code"));
       return;
@@ -274,8 +274,8 @@ export default function StudentDashboardPage() {
                             ? `Belum giliran kamu. Berikutnya: ${myNextWaiting.title} (tenggat ${myNextWaiting.dueDate}).`
                             : `Not your turn yet. Next up: ${myNextWaiting.title} (due ${myNextWaiting.dueDate}).`
                           : isId
-                          ? "Semua tugasmu di Team Orion sudah selesai."
-                          : "All your tasks in Team Orion are complete."}
+                          ? `Semua tugasmu di ${myGroup?.name ?? "kelompok"} sudah selesai.`
+                          : `All your tasks in ${myGroup?.name ?? "your group"} are complete.`}
                       </span>
                       <StatusDot status="waiting" lang={state.lang} />
                     </>
@@ -453,15 +453,9 @@ export default function StudentDashboardPage() {
               </button>
             </div>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isId ? "Masukkan kode 6 karakter dari dosen (coba " : "Enter the 6-character code from your lecturer (try "}
-              <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
-                DB24X7
-              </span>{" "}
-              {isId ? "atau " : "or "}
-              <span className="font-mono text-light-on-surface dark:text-dark-on-surface">
-                SE26K9
-              </span>
-              ).
+              {isId
+                ? "Masukkan kode kelas 6 karakter yang diberikan oleh dosen Anda."
+                : "Enter the 6-character class code provided by your lecturer."}
             </p>
             <form onSubmit={handleJoin} noValidate className="flex flex-col gap-3">
               <input
@@ -471,7 +465,7 @@ export default function StudentDashboardPage() {
                   setJoinCode(e.target.value);
                   if (joinError) setJoinError("");
                 }}
-                placeholder="e.g. SE26K9"
+                placeholder={isId ? "Contoh: AB12CD" : "e.g. AB12CD"}
                 className={`h-9 px-3 rounded-lg border font-mono text-[14px] uppercase bg-light-background dark:bg-dark-background focus:outline-none ${
                   joinError
                     ? "border-status-overdue"

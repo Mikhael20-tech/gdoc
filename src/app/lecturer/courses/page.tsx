@@ -27,7 +27,9 @@ function LecturerCoursesContent() {
   const courseStudents = courseGroups.flatMap((g) =>
     g.members.map((m) => ({ ...m, groupName: g.name }))
   );
-  const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
+  const selectedGroupSubtasks = selectedGroup
+    ? state.subtasks.filter((s) => s.groupId === selectedGroup.id)
+    : [];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -282,10 +284,10 @@ function LecturerCoursesContent() {
               </button>
             </div>
 
-            {selectedGroup.id === "g-orion" && (
+            {selectedGroupSubtasks.length > 0 && (
               <div className="flex flex-col gap-2">
                 <span className="text-[13px] font-medium">Baton chain</span>
-                <BatonChain subtasks={orionSubtasks} />
+                <BatonChain subtasks={selectedGroupSubtasks} />
               </div>
             )}
 

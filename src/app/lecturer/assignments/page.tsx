@@ -13,7 +13,7 @@ export default function LecturerAssignmentsPage() {
   const isId = state.lang === "ID";
 
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
-    state.assignments[0]?.id ?? "a-library"
+    state.assignments[0]?.id ?? ""
   );
   const [filter, setFilter] = useState<
     "all" | "on_track" | "stalled" | "overdue" | "reports"

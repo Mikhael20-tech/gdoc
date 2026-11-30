@@ -203,7 +203,7 @@ export function AppShell({
   const studentQuickLinks = [
     { label: state.lang === "ID" ? "Beranda Mahasiswa" : "Student Dashboard", href: "/student" },
     { label: state.lang === "ID" ? "Mata Kuliah Saya" : "My Courses", href: "/student/courses" },
-    { label: state.lang === "ID" ? "Ruang Kelompok — Team Orion" : "Group Workspace — Team Orion", href: "/student/workspace" },
+    { label: state.lang === "ID" ? "Ruang Kelompok" : "Group Workspace", href: "/student/workspace" },
     { label: state.lang === "ID" ? "Serah Terima Masuk" : "Incoming Handovers", href: "/student/handovers" },
     { label: state.lang === "ID" ? "Skripsi (Fase 2)" : "Thesis (Phase 2)", href: "/thesis" },
     { label: state.lang === "ID" ? "Pengaturan & Preferensi" : "Settings & Preferences", href: "/settings" },
@@ -211,10 +211,9 @@ export function AppShell({
 
   const lecturerQuickLinks = [
     { label: state.lang === "ID" ? "Beranda Dosen" : "Lecturer Dashboard", href: "/lecturer" },
-    { label: state.lang === "ID" ? "Daftar Tugas & Kelompok" : "Assignments & 11 Groups", href: "/lecturer/assignments" },
+    { label: state.lang === "ID" ? "Daftar Tugas & Kelompok" : "Assignments & Groups", href: "/lecturer/assignments" },
     { label: state.lang === "ID" ? "Buat Tugas Kelompok Baru" : "New Group Assignment Wizard", href: "/lecturer/assignments/new" },
-    { label: state.lang === "ID" ? "Detail Kelompok — Team Orion" : "Group Detail — Team Orion", href: "/lecturer/groups/g-orion" },
-    { label: state.lang === "ID" ? "Mata Kuliah — IF2240" : "Course Page — IF2240", href: "/lecturer/courses" },
+    { label: state.lang === "ID" ? "Mata Kuliah" : "Courses", href: "/lecturer/courses" },
     { label: state.lang === "ID" ? "Kotak Laporan" : "Reports Inbox", href: "/lecturer/reports" },
     { label: state.lang === "ID" ? "Pengaturan & Preferensi" : "Settings & Preferences", href: "/settings" },
   ];

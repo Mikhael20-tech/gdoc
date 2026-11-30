@@ -24,11 +24,11 @@ export default function StudentCoursesPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const handleJoin = (e: React.FormEvent) => {
+  const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = joinCourse(code);
+    const res = await joinCourse(code);
     if (!res.ok) {
-      setError(res.error ?? "Invalid code");
+      setError(res.error ?? (isId ? "Kode tidak valid" : "Invalid code"));
       return;
     }
     setCode("");
@@ -134,9 +134,9 @@ export default function StudentCoursesPage() {
               {isId ? "Gabung mata kuliah" : "Join a course"}
             </h2>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isId ? "Coba kode " : "Try "}
-              <span className="font-mono">SE26K9</span>{" "}
-              {isId ? "untuk Rekayasa Perangkat Lunak." : "for Software Engineering."}
+              {isId
+                ? "Masukkan kode kelas 6 karakter yang diberikan oleh dosen Anda."
+                : "Enter the 6-character class code provided by your lecturer."}
             </p>
             <form onSubmit={handleJoin} noValidate className="flex flex-col gap-3">
               <input
@@ -146,7 +146,7 @@ export default function StudentCoursesPage() {
                   setCode(e.target.value);
                   if (error) setError("");
                 }}
-                placeholder="SE26K9"
+                placeholder={isId ? "Contoh: AB12CD" : "e.g. AB12CD"}
                 className="h-9 px-3 rounded-lg border border-light-border dark:border-dark-border font-mono text-[14px] uppercase bg-light-background dark:bg-dark-background focus:outline-none"
               />
               {error && <span className="text-[12px] text-status-overdue">{error}</span>}

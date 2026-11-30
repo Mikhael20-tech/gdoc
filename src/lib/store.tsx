@@ -50,7 +50,9 @@ interface AppContextValue {
   setLang: (lang: Language) => void;
   toggleLang: () => void;
   switchUser: (userId: string) => void;
-  joinCourse: (joinCode: string) => { ok: boolean; error?: string; course?: Course };
+  joinCourse: (
+    joinCode: string
+  ) => Promise<{ ok: boolean; error?: string; course?: Course }>;
   createCourse: (input: {
     title: string;
     code: string;
@@ -329,6 +331,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const applyMinimalThemeFade = (nextTheme: ThemeMode) => {
     const root = document.documentElement;
     root.classList.add("theme-transitioning");
+    skipNextRemotePush.current = true;
     setState((prev) => ({ ...prev, theme: nextTheme }));
     window.setTimeout(() => {
       root.classList.remove("theme-transitioning");
@@ -346,10 +349,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setLang = (lang: Language) => {
+    skipNextRemotePush.current = true;
     setState((prev) => ({ ...prev, lang }));
   };
 
   const toggleLang = () => {
+    skipNextRemotePush.current = true;
     setState((prev) => ({
       ...prev,
       lang: prev.lang === "EN" ? "ID" : "EN",
@@ -359,6 +364,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const switchUser = (userId: string) => {
     const user = state.users.find((u) => u.id === userId);
     if (!user) return;
+    skipNextRemotePush.current = true;
     setState((prev) => {
       const next = { ...prev, currentUserId: userId };
       try {
@@ -377,7 +383,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const joinCourse = (rawCode: string) => {
+  const joinCourse = async (rawCode: string) => {
     const code = rawCode.trim().toUpperCase();
     if (!code) {
       return {
@@ -388,7 +394,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : "Enter a 6-character course code.",
       };
     }
-    const found = state.courses.find(
+
+    let baseState: AppState = state;
+    if (supabase) {
+      try {
+        const { data } = await supabase
+          .from("af_app_state")
+          .select("payload")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+        const remote = data?.payload as AppState | undefined;
+        if (remote?.courses) {
+          const courseMap = new Map<string, Course>();
+          for (const c of state.courses) courseMap.set(c.id, c);
+          for (const c of remote.courses) courseMap.set(c.id, c);
+          baseState = {
+            ...remote,
+            courses: Array.from(courseMap.values()),
+            currentUserId: state.currentUserId,
+            theme: state.theme,
+            lang: state.lang,
+          };
+        }
+      } catch {
+        // fallback to local courses
+      }
+    }
+
+    const found = baseState.courses.find(
       (c) => c.joinCode.toUpperCase() === code || c.code.toUpperCase() === code
     );
     if (!found) {
@@ -401,23 +434,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     }
     if (found.enrolledStudentIds.includes(currentUser.id)) {
+      skipNextRemotePush.current = true;
+      setState(baseState);
       return { ok: true, course: found };
     }
-    setState((prev) => ({
-      ...prev,
-      courses: prev.courses.map((c) =>
-        c.id === found.id
-          ? {
-              ...c,
-              studentCount: c.studentCount + 1,
-              enrolledStudentIds: [...c.enrolledStudentIds, currentUser.id],
-            }
-          : c
+
+    const updatedCourse: Course = {
+      ...found,
+      studentCount: found.studentCount + 1,
+      enrolledStudentIds: [...found.enrolledStudentIds, currentUser.id],
+    };
+    const nextState: AppState = {
+      ...baseState,
+      courses: baseState.courses.map((c) =>
+        c.id === found.id ? updatedCourse : c
       ),
       activities: [
         {
           id: `act-${Date.now()}`,
-          groupId: "g-orion",
+          groupId: "course",
           groupName: found.code,
           actorName: currentUser.name,
           action: "joined course",
@@ -425,15 +460,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           timestamp: "Just now",
           type: "course",
         },
-        ...prev.activities,
+        ...baseState.activities,
       ],
-    }));
+    };
+
+    skipNextRemotePush.current = true;
+    setState(nextState);
+    if (supabase) {
+      try {
+        await supabase.from("af_app_state").upsert({
+          id: SUPABASE_ROW_ID,
+          payload: nextState,
+          updated_at: new Date().toISOString(),
+        });
+        setDbStatus("connected");
+      } catch {
+        // local fallback
+      }
+    }
+
     showToast(
       state.lang === "ID"
         ? `Berhasil bergabung ke ${found.title} (${found.code})`
         : `Joined ${found.title} (${found.code})`
     );
-    return { ok: true, course: found };
+    return { ok: true, course: updatedCourse };
   };
 
   const createCourse = (input: {
@@ -458,23 +509,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       groupCount: 0,
       enrolledStudentIds: [],
     };
+    const newAct = {
+      id: `act-${Date.now()}`,
+      groupId: "course",
+      groupName: newCourse.code,
+      actorName: currentUser.name,
+      action: "created course",
+      target: `${newCourse.title} · Join code ${joinCode}`,
+      timestamp: "Just now",
+      type: "course" as const,
+    };
+
+    if (supabase) {
+      skipNextRemotePush.current = true;
+    }
     setState((prev) => ({
       ...prev,
       courses: [newCourse, ...prev.courses],
-      activities: [
-        {
-          id: `act-${Date.now()}`,
-          groupId: "course",
-          groupName: newCourse.code,
-          actorName: currentUser.name,
-          action: "created course",
-          target: `${newCourse.title} · Join code ${joinCode}`,
-          timestamp: "Just now",
-          type: "course",
-        },
-        ...prev.activities,
-      ],
+      activities: [newAct, ...prev.activities],
     }));
+
+    if (supabase) {
+      const sb = supabase;
+      (async () => {
+        try {
+          const { data } = await sb
+            .from("af_app_state")
+            .select("payload")
+            .eq("id", SUPABASE_ROW_ID)
+            .maybeSingle();
+          const remote = (data?.payload as AppState | undefined) ?? state;
+          const mergedCourses = [
+            newCourse,
+            ...(remote.courses ?? []).filter((c) => c.id !== newCourse.id),
+          ];
+          const mergedPayload: AppState = {
+            ...remote,
+            courses: mergedCourses,
+            activities: [newAct, ...(remote.activities ?? [])],
+          };
+          await sb.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: mergedPayload,
+            updated_at: new Date().toISOString(),
+          });
+          setDbStatus("connected");
+        } catch {
+          // handled by local state
+        }
+      })();
+    }
+
     showToast(
       state.lang === "ID"
         ? `Kelas ${newCourse.code} dibuat · Kode ${joinCode}`
@@ -1028,13 +1113,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           targetName.toLowerCase().includes(u.name.split(" ")[0].toLowerCase())
       );
 
-    // If lecturer reminds a group (e.g. "Team Orion"), notify all student members of that group
     const matchedGroup = state.groups.find((g) => g.name === targetName);
     const recipientIds: string[] = matchedUser
       ? [matchedUser.id]
       : matchedGroup
       ? matchedGroup.members.map((m) => m.id)
-      : ["u-raka", "u-bima"];
+      : [];
 
     const newNotifs = recipientIds.map((uid, idx) => ({
       id: `notif-${Date.now()}-${idx}`,
@@ -1054,8 +1138,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       activities: [
         {
           id: `act-${Date.now()}`,
-          groupId: matchedGroup?.id ?? "g-orion",
-          groupName: matchedGroup?.name ?? "Team Orion",
+          groupId: matchedGroup?.id ?? "course",
+          groupName: matchedGroup?.name ?? "Group",
           actorName: currentUser.name,
           action: "sent reminder to",
           target: `${targetName} (${context})`,
@@ -1080,8 +1164,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }) => {
     const group = state.groups.find((g) => g.id === input.groupId);
     const course = state.courses.find((c) => c.id === group?.courseId);
-    const lecturerName = course?.lecturerName ?? "Dr. Sari Wulandari";
-    const lecturerId = course?.lecturerId ?? "u-sari";
+    const lecturerName = course?.lecturerName ?? "Lecturer";
+    const lecturerId = course?.lecturerId ?? "u-mikhael";
     const targetUser = state.users.find((u) => u.name === input.targetMemberName);
 
     setState((prev) => ({
@@ -1090,8 +1174,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         {
           id: `rep-${Date.now()}`,
           groupId: input.groupId,
-          groupName: group?.name ?? "Team Orion",
-          courseCode: group?.courseCode ?? "IF2240",
+          groupName: group?.name ?? "Group",
+          courseCode: group?.courseCode ?? "COURSE",
           reporterName: currentUser.name,
           targetMemberName: input.targetMemberName,
           reason: input.reason,
@@ -1517,6 +1601,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
+    skipNextRemotePush.current = true;
     setState((prev) => ({ ...prev, currentUserId: found.id }));
     showToast(
       state.lang === "ID"
@@ -1641,6 +1726,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = () => {
     suppressGuardToastRef.current = true;
+    skipNextRemotePush.current = true;
     setState((prev) => ({ ...prev, currentUserId: "" }));
     router.replace("/auth/sign-in");
     showToast(state.lang === "ID" ? "Berhasil keluar" : "Signed out");
