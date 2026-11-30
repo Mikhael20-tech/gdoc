@@ -9,6 +9,7 @@ export default function SettingsPage() {
   const {
     state,
     currentUser,
+    dbStatus,
     setTheme,
     setLang,
     switchUser,
@@ -122,6 +123,40 @@ export default function SettingsPage() {
               Dr. Sari (Lecturer)
             </button>
           </div>
+        </div>
+
+        <div className="py-5 flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[14px] font-medium">
+              {isId ? "Status Database (Supabase)" : "Database Status (Supabase)"}
+            </div>
+            <div className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {dbStatus === "connected"
+                ? isId
+                  ? "Terhubung ke Supabase Realtime (sinkronisasi multi-browser aktif)."
+                  : "Connected to Supabase Realtime (live multi-browser sync active)."
+                : dbStatus === "connecting"
+                ? isId
+                  ? "Menghubungkan ke Supabase..."
+                  : "Connecting to Supabase..."
+                : isId
+                ? "Mode lokal (jalankan supabase/schema.sql di SQL Editor Supabase untuk mengaktifkan tabel)."
+                : "Local fallback (run supabase/schema.sql in Supabase SQL Editor to enable tables)."}
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-full border text-[12px] font-medium shrink-0 ${
+              dbStatus === "connected"
+                ? "bg-status-done/12 text-status-done border-status-done/30"
+                : "bg-baton-amber/12 text-baton-amber-light dark:text-baton-amber border-baton-amber/30"
+            }`}
+          >
+            {dbStatus === "connected"
+              ? "Realtime"
+              : dbStatus === "connecting"
+              ? "Connecting"
+              : "Local fallback"}
+          </span>
         </div>
 
         <div className="py-5 flex items-center justify-between gap-4">

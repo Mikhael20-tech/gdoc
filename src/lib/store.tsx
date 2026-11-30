@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { INITIAL_STATE } from "./mock-data";
+import { supabase, SUPABASE_ROW_ID } from "./supabase";
 import {
   AppState,
   Assignment,
@@ -23,6 +24,7 @@ interface ToastMessage {
 interface AppContextValue {
   state: AppState;
   currentUser: User;
+  dbStatus: "connecting" | "connected" | "local";
   toast: ToastMessage | null;
   showToast: (text: string) => void;
   setTheme: (theme: ThemeMode) => void;
@@ -132,7 +134,11 @@ function recomputeGroupStats(
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [dbStatus, setDbStatus] = useState<"connecting" | "connected" | "local">(
+    supabase ? "connecting" : "local"
+  );
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const skipNextRemotePush = useRef(false);
 
   useEffect(() => {
     try {
@@ -149,6 +155,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setHydrated(true);
   }, []);
 
+  // Load initial state from Supabase & subscribe to Realtime updates
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const sb = supabase;
+
+    (async () => {
+      try {
+        const { data, error } = await sb
+          .from("af_app_state")
+          .select("payload")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (!active) return;
+        if (error) {
+          setDbStatus("local");
+          return;
+        }
+
+        if (data?.payload) {
+          const remote = data.payload as AppState;
+          if (remote && remote.users && remote.courses) {
+            skipNextRemotePush.current = true;
+            setState((prev) => ({
+              ...remote,
+              // Keep per-browser active persona, theme, and language
+              currentUserId: prev.currentUserId,
+              theme: prev.theme,
+              lang: prev.lang,
+            }));
+          }
+        } else {
+          // Seed Supabase with INITIAL_STATE on first run
+          await sb.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: INITIAL_STATE,
+            updated_at: new Date().toISOString(),
+          });
+        }
+        setDbStatus("connected");
+      } catch {
+        if (active) setDbStatus("local");
+      }
+    })();
+
+    const channel = sb
+      .channel("af_app_state_sync")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "af_app_state",
+          filter: `id=eq.${SUPABASE_ROW_ID}`,
+        },
+        (payload) => {
+          const row = payload.new as { payload?: AppState } | null;
+          if (row?.payload && row.payload.users && row.payload.courses) {
+            skipNextRemotePush.current = true;
+            setState((prev) => ({
+              ...row.payload!,
+              currentUserId: prev.currentUserId,
+              theme: prev.theme,
+              lang: prev.lang,
+            }));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      sb.removeChannel(channel);
+    };
+  }, []);
+
   useEffect(() => {
     if (!hydrated) return;
     try {
@@ -156,7 +239,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
-  }, [state, hydrated]);
+
+    if (skipNextRemotePush.current) {
+      skipNextRemotePush.current = false;
+      return;
+    }
+
+    if (supabase && dbStatus === "connected") {
+      supabase
+        .from("af_app_state")
+        .upsert({
+          id: SUPABASE_ROW_ID,
+          payload: state,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {
+          // synced
+        });
+    }
+  }, [state, hydrated, dbStatus]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -996,6 +1097,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
+    if (supabase && dbStatus === "connected") {
+      supabase
+        .from("af_app_state")
+        .upsert({
+          id: SUPABASE_ROW_ID,
+          payload: INITIAL_STATE,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {
+          // reset remote
+        });
+    }
     showToast(
       state.lang === "ID"
         ? "Data demo dikembalikan ke awal"
@@ -1008,6 +1121,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         state,
         currentUser,
+        dbStatus,
         toast,
         showToast,
         setTheme,

@@ -1,0 +1,167 @@
+import { Group, Language, Subtask } from "./types";
+
+export interface ComputedMemberStats {
+  id: string;
+  name: string;
+  initials: string;
+  roleLabel: string;
+  contributionPct: number;
+  acceptedHandovers: number;
+  avgHoldHours: number | null;
+}
+
+/**
+ * Single source of truth for group contribution percentages (Tugas 2).
+ * Only sub-tasks with status === "done" (accepted by next holder or submitted to lecturer) count.
+ * Uses largest-remainder rounding so percentages always sum to 100% (or 0% if none done).
+ */
+export function computeContribution(
+  group: Group,
+  allSubtasks: Subtask[]
+): {
+  members: ComputedMemberStats[];
+  hasAcceptedWork: boolean;
+  progressPct: number;
+} {
+  const groupSubtasks = allSubtasks.filter((s) => s.groupId === group.id);
+  const doneSubtasks = groupSubtasks.filter((s) => s.status === "done");
+  const progressPct =
+    groupSubtasks.length > 0
+      ? Math.round((doneSubtasks.length / groupSubtasks.length) * 100)
+      : group.progressPct;
+
+  const hasAcceptedWork = doneSubtasks.length > 0;
+  if (!hasAcceptedWork) {
+    return {
+      hasAcceptedWork: false,
+      progressPct,
+      members: group.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        initials: m.initials,
+        roleLabel: m.roleLabel,
+        contributionPct: 0,
+        acceptedHandovers: 0,
+        avgHoldHours: null,
+      })),
+    };
+  }
+
+  const rawPoints = group.members.map((m) => {
+    const memberDone = doneSubtasks.filter((s) => s.holderId === m.id);
+    const weightSum = memberDone.reduce((sum, s) => sum + (s.weight ?? 1), 0);
+    return {
+      member: m,
+      weightSum,
+      acceptedHandovers: memberDone.length,
+    };
+  });
+
+  const totalWeight = rawPoints.reduce((sum, item) => sum + item.weightSum, 0);
+  if (totalWeight === 0) {
+    return {
+      hasAcceptedWork: false,
+      progressPct,
+      members: group.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        initials: m.initials,
+        roleLabel: m.roleLabel,
+        contributionPct: 0,
+        acceptedHandovers: 0,
+        avgHoldHours: null,
+      })),
+    };
+  }
+
+  // Largest-remainder method so sum is exactly 100%
+  const exactPcts = rawPoints.map((r) => (r.weightSum / totalWeight) * 100);
+  const floored = exactPcts.map((p) => Math.floor(p));
+  let remainder = 100 - floored.reduce((a, b) => a + b, 0);
+
+  const remainders = exactPcts
+    .map((p, idx) => ({ idx, frac: p - floored[idx] }))
+    .sort((a, b) => b.frac - a.frac);
+
+  for (let i = 0; i < remainder; i++) {
+    floored[remainders[i % remainders.length].idx] += 1;
+  }
+
+  return {
+    hasAcceptedWork: true,
+    progressPct,
+    members: rawPoints.map((r, idx) => ({
+      id: r.member.id,
+      name: r.member.name,
+      initials: r.member.initials,
+      roleLabel: r.member.roleLabel,
+      contributionPct: floored[idx],
+      acceptedHandovers: r.acceptedHandovers,
+      avgHoldHours: r.acceptedHandovers > 0 ? r.member.avgHoldHours : null,
+    })),
+  };
+}
+
+/**
+ * Format English date strings like "5 Dec 2026" or "20 Dec 2026 · 23:59" into ID ("Des") when lang === "ID".
+ */
+export function localizeDateText(text: string, lang: Language): string {
+  if (lang === "EN") return text;
+  return text
+    .replace(/\bDec\b/g, "Des")
+    .replace(/\bOct\b/g, "Okt")
+    .replace(/\bAug\b/g, "Agu")
+    .replace(/\bMay\b/g, "Mei");
+}
+
+/**
+ * Format a JS Date using Intl.DateTimeFormat for EN (en-GB) or ID (id-ID).
+ */
+export function formatIntlDate(date: Date, lang: Language): string {
+  const formatted = new Intl.DateTimeFormat(lang === "ID" ? "id-ID" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  return lang === "ID" ? formatted.replace(/\bDec\b/g, "Des") : formatted;
+}
+
+/**
+ * Pluralization helper (Tugas 8).
+ */
+export function formatCount(
+  count: number,
+  enOne: string,
+  enOther: string,
+  idLabel: string,
+  lang: Language
+): string {
+  if (lang === "ID") return `${count} ${idLabel}`;
+  const rule = new Intl.PluralRules("en").select(count);
+  return `${count} ${rule === "one" ? enOne : enOther}`;
+}
+
+/**
+ * Localize group issueSummary template (Tugas 5).
+ */
+export function localizeGroupIssue(
+  issueSummary: string | undefined,
+  lang: Language
+): string {
+  if (!issueSummary) return lang === "ID" ? "Lancar" : "On track";
+  if (lang === "EN") return issueSummary;
+
+  // Template translations for common seed patterns
+  if (issueSummary.includes("overdue (")) {
+    return issueSummary.replace("overdue (", "terlambat (");
+  }
+  const noHandoverMatch = issueSummary.match(/^No handover for (\d+) days$/);
+  if (noHandoverMatch) {
+    return `Tidak ada serah terima selama ${noHandoverMatch[1]} hari`;
+  }
+  const multiOverdueMatch = issueSummary.match(/^(\d+) sub-tasks overdue$/);
+  if (multiOverdueMatch) {
+    return `${multiOverdueMatch[1]} sub-tugas terlambat`;
+  }
+  return issueSummary;
+}
