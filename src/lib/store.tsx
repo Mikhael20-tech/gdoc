@@ -3,10 +3,12 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { INITIAL_STATE } from "./mock-data";
 import { supabase, SUPABASE_ROW_ID } from "./supabase";
+import { computeContribution } from "./utils";
 import {
   AppState,
   Assignment,
   Course,
+  Group,
   GroupMember,
   Language,
   Subtask,
@@ -23,6 +25,7 @@ interface ToastMessage {
 
 interface AppContextValue {
   state: AppState;
+  hydrated: boolean;
   currentUser: User;
   dbStatus: "connecting" | "connected" | "local";
   toast: ToastMessage | null;
@@ -73,62 +76,27 @@ function recomputeGroupStats(
   groupId: string,
   prevPct: number
 ) {
-  const groupSubtasks = subtasks.filter((s) => s.groupId === groupId);
-  if (groupSubtasks.length === 0) {
-    return { progressPct: prevPct, members };
-  }
-  const doneCount = groupSubtasks.filter((s) => s.status === "done").length;
-  const progressPct = Math.round((doneCount / groupSubtasks.length) * 100);
-
-  // Contribution = completed sub-tasks accepted by next holder (or submitted to lecturer)
-  // Weighted fairly; members with 0 completed/accepted sub-tasks have 0%
-  const weights: Record<number, number> = { 1: 40, 2: 35, 3: 25, 4: 20, 5: 20 };
-  const memberPoints: Record<string, number> = {};
-  const memberHandovers: Record<string, number> = {};
-
-  for (const m of members) {
-    memberPoints[m.id] = 0;
-    memberHandovers[m.id] = 0;
-  }
-
-  for (const st of groupSubtasks) {
-    if (st.status === "done") {
-      memberPoints[st.holderId] = (memberPoints[st.holderId] ?? 0) + (weights[st.order] ?? 20);
-      memberHandovers[st.holderId] = (memberHandovers[st.holderId] ?? 0) + 1;
-    } else if (st.status === "holding" && st.receivedFromName) {
-      // slight credit only if they already received and are actively holding? No, keep strict:
-      // only accepted/completed work counts, except initial baseline if Nadia has 25% when 1/5 done?
-      // To keep C1 exact (Laras 40%, Raka 35%, Nadia 25%, Bima 0% initially, or pure done-based):
-    }
-  }
-
-  // If only st-1 is done (initial state), keep C1 exact initial split (Laras 40, Raka 35, Nadia 25, Bima 0)
-  // Once more subtasks complete, compute proportional percentages from completed points!
-  const totalPoints = Object.values(memberPoints).reduce((a, b) => a + b, 0);
-  if (doneCount <= 1 && groupId === "g-orion") {
-    const initialMap: Record<string, number> = {
-      "u-laras": 40,
-      "u-raka": 35,
-      "u-nadia": 25,
-      "u-bima": 0,
-    };
-    const updatedMembers = members.map((m) => ({
-      ...m,
-      contributionPct: initialMap[m.id] ?? m.contributionPct,
-      handoversCompleted:
-        m.id === "u-laras" || m.id === "u-raka" ? 1 : 0,
-    }));
-    return { progressPct, members: updatedMembers };
-  }
-
-  const updatedMembers = members.map((m) => ({
-    ...m,
-    contributionPct:
-      totalPoints > 0 ? Math.round(((memberPoints[m.id] ?? 0) / totalPoints) * 100) : 0,
-    handoversCompleted: memberHandovers[m.id] ?? m.handoversCompleted,
-  }));
-
-  return { progressPct, members: updatedMembers };
+  const tempGroup: Group = {
+    id: groupId,
+    name: "",
+    courseId: "",
+    courseCode: "",
+    assignmentId: "",
+    assignmentTitle: "",
+    members,
+    progressPct: prevPct,
+    health: "on_track",
+  };
+  const computed = computeContribution(tempGroup, subtasks);
+  return {
+    progressPct: computed.progressPct,
+    members: computed.members.map((cm, idx) => ({
+      ...members[idx],
+      contributionPct: cm.contributionPct,
+      handoversCompleted: cm.acceptedHandovers,
+      avgHoldHours: cm.avgHoldHours ?? 0,
+    })),
+  };
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -312,7 +280,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const switchUser = (userId: string) => {
     const user = state.users.find((u) => u.id === userId);
     if (!user) return;
-    setState((prev) => ({ ...prev, currentUserId: userId }));
+    setState((prev) => {
+      const next = { ...prev, currentUserId: userId };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
     showToast(
       state.lang === "ID"
         ? `Beralih ke akun ${user.name}`
@@ -1120,6 +1096,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider
       value={{
         state,
+        hydrated,
         currentUser,
         dbStatus,
         toast,

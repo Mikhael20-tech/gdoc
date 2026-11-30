@@ -7,3 +7,4 @@ export const supabase: SupabaseClient | null =
   supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 export const SUPABASE_ROW_ID = "demo";
+

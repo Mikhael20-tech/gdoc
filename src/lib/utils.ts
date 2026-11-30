@@ -165,3 +165,4 @@ export function localizeGroupIssue(
   }
   return issueSummary;
 }
+

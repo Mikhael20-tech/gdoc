@@ -44,25 +44,6 @@ export function AppShell({
   const [sidebarWidth, setSidebarWidth] = useState(248);
   const [isResizing, setIsResizing] = useState(false);
 
-  // Route guard (B1)
-  useEffect(() => {
-    if (currentUser.role === "student" && pathname.startsWith("/lecturer")) {
-      showToast(
-        state.lang === "ID"
-          ? "Halaman ini khusus dosen"
-          : "This page is restricted to lecturers"
-      );
-      router.replace("/student");
-    } else if (currentUser.role === "lecturer" && pathname.startsWith("/student")) {
-      showToast(
-        state.lang === "ID"
-          ? "Dialihkan ke dashboard dosen"
-          : "Redirected to lecturer dashboard"
-      );
-      router.replace("/lecturer");
-    }
-  }, [currentUser.role, pathname, router, showToast, state.lang]);
-
   const userNotifications = state.notifications.filter(
     (n) => !n.userId || n.userId === currentUser.id
   );
@@ -669,7 +650,7 @@ export function AppShell({
         </aside>
 
         {/* Main Content */}
-        <main className="animate-fade-up flex-1 min-w-0 px-4 sm:px-8 py-6 max-w-[1160px] mx-auto w-full flex flex-col gap-6">
+        <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 max-w-[1160px] mx-auto w-full flex flex-col gap-6">
           {children}
         </main>
       </div>

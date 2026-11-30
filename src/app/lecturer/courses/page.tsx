@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { useApp } from "@/lib/store";
 import { Group } from "@/lib/types";
+import { computeContribution, localizeGroupIssue } from "@/lib/utils";
 
 function LecturerCoursesContent() {
   const router = useRouter();
@@ -150,7 +151,7 @@ function LecturerCoursesContent() {
                       g.health === "overdue" ? "text-status-overdue" : ""
                     }`}
                   >
-                    {g.issueSummary ?? "On track"}
+                    {localizeGroupIssue(g.issueSummary, state.lang)}
                   </td>
                   <td className="pr-4 font-mono text-[12px] text-right tabular-nums">
                     <div className="inline-flex items-center gap-2.5 justify-end">
@@ -352,10 +353,10 @@ function LecturerCoursesContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {courseGroups[0].members.map((m) => (
+                      {computeContribution(courseGroups[0], state.subtasks).members.map((m) => (
                         <tr key={m.id} className="border-b border-zinc-100">
                           <td className="py-1.5">{m.name}</td>
-                          <td className="py-1.5 text-right font-mono">{m.handoversCompleted}</td>
+                          <td className="py-1.5 text-right font-mono">{m.acceptedHandovers}</td>
                           <td className="py-1.5 text-right font-mono">{m.contributionPct}%</td>
                         </tr>
                       ))}

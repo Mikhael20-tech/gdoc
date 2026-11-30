@@ -63,6 +63,7 @@ export interface SubtaskHistoryItem {
 export interface Subtask {
   id: string;
   order: number;
+  weight?: number;
   title: string;
   description: string;
   groupId: string;

@@ -148,3 +148,4 @@ begin
     alter publication supabase_realtime add table public.af_app_state;
   end if;
 end $$;
+

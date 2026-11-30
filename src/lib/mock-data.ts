@@ -1,53 +1,256 @@
-import { AppState, Group } from "./types";
+import { ActivityEvent, AppState, Group, Subtask, SubtaskStatus } from "./types";
 
-const EXTRA_ORION_ON_TRACK_GROUPS: Group[] = [
-  "Team Vega",
-  "Team Nova",
-  "Team Sirius",
-  "Team Draco",
-  "Team Cygnus",
-  "Team Aquila",
-  "Team Perseus",
-  "Team Hydra",
-].map((name, idx) => ({
-  id: `g-extra-${idx + 1}`,
-  name,
+const SUBTASK_TITLES = [
+  "Requirements analysis",
+  "ERD design",
+  "Database schema & seed data",
+  "API endpoints",
+  "Final report & slides",
+];
+
+const DUMMY_TEAM_SPECS: {
+  id: string;
+  name: string;
+  progressPct: number;
+  health: "on_track" | "stalled" | "overdue";
+  issueSummary?: string;
+  issueSince?: string;
+  members: [string, string, string, string];
+  statuses: [SubtaskStatus, SubtaskStatus, SubtaskStatus, SubtaskStatus, SubtaskStatus];
+}[] = [
+  {
+    id: "g-atlas",
+    name: "Team Atlas",
+    progressPct: 40,
+    health: "stalled",
+    issueSummary: "No handover for 6 days",
+    issueSince: "29 Nov",
+    members: ["Dimas Wijaya", "Siti Rahma", "Farhan Ali", "Rina Marlina"],
+    statuses: ["done", "done", "holding", "waiting", "waiting"],
+  },
+  {
+    id: "g-lyra",
+    name: "Team Lyra",
+    progressPct: 40,
+    health: "overdue",
+    issueSummary: "2 sub-tasks overdue",
+    issueSince: "2 Dec",
+    members: ["Putri Ananda", "Kevin Tan", "Ayu Lestari", "Deni Kurniawan"],
+    statuses: ["done", "done", "overdue", "overdue", "waiting"],
+  },
+  {
+    id: "g-vega",
+    name: "Team Vega",
+    progressPct: 60,
+    health: "on_track",
+    members: ["Fajar Hidayat", "Dina Kartika", "Yoga Prasetyo", "Salsa Amelia"],
+    statuses: ["done", "done", "done", "holding", "waiting"],
+  },
+  {
+    id: "g-nova",
+    name: "Team Nova",
+    progressPct: 80,
+    health: "on_track",
+    members: ["Rizky Ananda", "Putri Maharani", "Bagas Wicaksono", "Intan Permata"],
+    statuses: ["done", "done", "done", "done", "holding"],
+  },
+  {
+    id: "g-sirius",
+    name: "Team Sirius",
+    progressPct: 60,
+    health: "on_track",
+    members: ["Aldi Firmansyah", "Nabila Zahra", "Dimas Arya", "Citra Lestari"],
+    statuses: ["done", "done", "done", "holding", "waiting"],
+  },
+  {
+    id: "g-draco",
+    name: "Team Draco",
+    progressPct: 80,
+    health: "on_track",
+    members: ["Hendra Gunawan", "Tiara Sari", "Fikri Ramadhan", "Wulan Agustina"],
+    statuses: ["done", "done", "done", "done", "handover_pending"],
+  },
+  {
+    id: "g-cygnus",
+    name: "Team Cygnus",
+    progressPct: 60,
+    health: "on_track",
+    members: ["Galih Saputro", "Annisa Rahma", "Reza Pahlevi", "Maya Puspita"],
+    statuses: ["done", "done", "done", "holding", "waiting"],
+  },
+  {
+    id: "g-aquila",
+    name: "Team Aquila",
+    progressPct: 80,
+    health: "on_track",
+    members: ["Ilham Maulana", "Sekar Ayu", "Teguh Santoso", "Rani Oktaviani"],
+    statuses: ["done", "done", "done", "done", "holding"],
+  },
+  {
+    id: "g-perseus",
+    name: "Team Perseus",
+    progressPct: 60,
+    health: "on_track",
+    members: ["Yusuf Hakim", "Dewi Anggraini", "Arif Budiman", "Lala Safitri"],
+    statuses: ["done", "done", "done", "holding", "waiting"],
+  },
+  {
+    id: "g-hydra",
+    name: "Team Hydra",
+    progressPct: 80,
+    health: "on_track",
+    members: ["Kevin Wijaya", "Melati Indah", "Bayu Nugroho", "Fitri Handayani"],
+    statuses: ["done", "done", "done", "done", "handover_pending"],
+  },
+];
+
+const ROLE_LABELS = [
+  "Requirements & Docs",
+  "ERD & Schema",
+  "Database & Queries",
+  "Backend API",
+];
+
+function initialsOf(name: string): string {
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+}
+
+const GENERATED_GROUPS: Group[] = DUMMY_TEAM_SPECS.map((spec) => ({
+  id: spec.id,
+  name: spec.name,
   courseId: "c-if2240",
   courseCode: "IF2240",
   assignmentId: "a-library",
   assignmentTitle: "Final Project: Campus Library System",
-  progressPct: 60 + ((idx * 10) % 40),
-  health: "on_track",
-  members: [
-    {
-      id: `u-ex-${idx}-1`,
-      name: `${name.split(" ")[1]} Lead`,
-      initials: name.split(" ")[1].slice(0, 2).toUpperCase(),
-      roleLabel: "ERD & Schema",
-      contributionPct: 35,
-      handoversCompleted: 2,
-      avgHoldHours: 16,
-    },
-    {
-      id: `u-ex-${idx}-2`,
-      name: `${name.split(" ")[1]} Backend`,
-      initials: "BK",
-      roleLabel: "API",
-      contributionPct: 35,
-      handoversCompleted: 2,
-      avgHoldHours: 18,
-    },
-    {
-      id: `u-ex-${idx}-3`,
-      name: `${name.split(" ")[1]} Docs`,
-      initials: "DC",
-      roleLabel: "Frontend & Docs",
-      contributionPct: 30,
-      handoversCompleted: 1,
-      avgHoldHours: 20,
-    },
-  ],
+  progressPct: spec.progressPct,
+  health: spec.health,
+  issueSummary: spec.issueSummary,
+  issueSince: spec.issueSince,
+  members: spec.members.map((mName, idx) => ({
+    id: `${spec.id}-m${idx + 1}`,
+    name: mName,
+    initials: initialsOf(mName),
+    roleLabel: ROLE_LABELS[idx],
+    contributionPct: 0,
+    handoversCompleted: 0,
+    avgHoldHours: 16 + idx * 4,
+  })),
 }));
+
+const GENERATED_SUBTASKS: Subtask[] = DUMMY_TEAM_SPECS.flatMap((spec) =>
+  spec.statuses.map((stStatus, idx) => {
+    const memberIdx = idx % 4;
+    const holderName = spec.members[memberIdx];
+    const holderId = `${spec.id}-m${memberIdx + 1}`;
+    const nextIdx = (idx + 1) % 4;
+    const nextName = spec.members[nextIdx];
+    const nextId = `${spec.id}-m${nextIdx + 1}`;
+    const dueDays = [3, 5, 10, 14, 18];
+
+    return {
+      id: `${spec.id}-st-${idx + 1}`,
+      order: idx + 1,
+      weight: 1,
+      title: SUBTASK_TITLES[idx],
+      description: `${SUBTASK_TITLES[idx]} deliverable for ${spec.name}.`,
+      groupId: spec.id,
+      holderId,
+      holderName,
+      pendingToId: stStatus === "handover_pending" ? nextId : undefined,
+      pendingToName: stStatus === "handover_pending" ? nextName : undefined,
+      status: stStatus,
+      dueDate: `${dueDays[idx]} Dec 2026`,
+      updatedAt:
+        stStatus === "done"
+          ? "Accepted"
+          : stStatus === "overdue"
+          ? "Overdue"
+          : stStatus === "handover_pending"
+          ? "5 Dec · 09:00"
+          : stStatus === "holding"
+          ? "Holding baton"
+          : "Waiting",
+      evidences:
+        stStatus === "done" || stStatus === "handover_pending"
+          ? [
+              {
+                id: `${spec.id}-ev-${idx + 1}`,
+                label: `${spec.name.toLowerCase().replace(" ", "-")}-step-${idx + 1}.pdf`,
+                url: `https://github.com/academiaflow/${spec.id}/pull/${idx + 10}`,
+                addedBy: holderName,
+                addedAt: "2 Dec · 15:00",
+              },
+            ]
+          : [],
+      history: [],
+    };
+  })
+);
+
+const GENERATED_ACTIVITIES: ActivityEvent[] = DUMMY_TEAM_SPECS.flatMap((spec) => {
+  const [m1, m2, m3, m4] = spec.members;
+  const baseEvents: ActivityEvent[] = [
+    {
+      id: `${spec.id}-act-1`,
+      groupId: spec.id,
+      groupName: spec.name,
+      actorName: m1,
+      action: "handed over",
+      target: `${SUBTASK_TITLES[0]} → ${m2}`,
+      timestamp: "27 Nov · 14:20",
+      type: "handover",
+    },
+    {
+      id: `${spec.id}-act-2`,
+      groupId: spec.id,
+      groupName: spec.name,
+      actorName: m2,
+      action: "accepted",
+      target: `${SUBTASK_TITLES[0]} from ${m1}`,
+      timestamp: "28 Nov · 09:10",
+      type: "accept",
+    },
+    {
+      id: `${spec.id}-act-3`,
+      groupId: spec.id,
+      groupName: spec.name,
+      actorName: m2,
+      action: "handed over",
+      target: `${SUBTASK_TITLES[1]} → ${m3}`,
+      timestamp: "29 Nov · 16:45",
+      type: "handover",
+    },
+  ];
+  if (spec.health === "overdue") {
+    baseEvents.push({
+      id: `${spec.id}-act-4`,
+      groupId: spec.id,
+      groupName: spec.name,
+      actorName: "System",
+      action: "flagged overdue",
+      target: `${SUBTASK_TITLES[2]} (${m3}, ${m4})`,
+      timestamp: "2 Dec · 00:01",
+      type: "overdue",
+    });
+  } else if (spec.health === "on_track") {
+    baseEvents.push({
+      id: `${spec.id}-act-4`,
+      groupId: spec.id,
+      groupName: spec.name,
+      actorName: m3,
+      action: "accepted",
+      target: `${SUBTASK_TITLES[1]} from ${m2}`,
+      timestamp: "3 Dec · 11:30",
+      type: "accept",
+    });
+  }
+  return baseEvents;
+});
 
 export const INITIAL_STATE: AppState = {
   currentUserId: "u-raka",
@@ -173,7 +376,7 @@ export const INITIAL_STATE: AppState = {
           name: "Laras Ayu",
           initials: "LA",
           roleLabel: "Requirements & Final Report",
-          contributionPct: 40,
+          contributionPct: 100,
           handoversCompleted: 1,
           avgHoldHours: 14,
         },
@@ -182,8 +385,8 @@ export const INITIAL_STATE: AppState = {
           name: "Raka Pratama",
           initials: "RP",
           roleLabel: "ERD & Schema",
-          contributionPct: 35,
-          handoversCompleted: 1,
+          contributionPct: 0,
+          handoversCompleted: 0,
           avgHoldHours: 18,
         },
         {
@@ -191,7 +394,7 @@ export const INITIAL_STATE: AppState = {
           name: "Nadia Putri",
           initials: "NP",
           roleLabel: "Database & Queries",
-          contributionPct: 25,
+          contributionPct: 0,
           handoversCompleted: 0,
           avgHoldHours: 22,
         },
@@ -202,98 +405,17 @@ export const INITIAL_STATE: AppState = {
           roleLabel: "Backend API",
           contributionPct: 0,
           handoversCompleted: 0,
-          avgHoldHours: 120,
+          avgHoldHours: 0,
         },
       ],
     },
-    {
-      id: "g-atlas",
-      name: "Team Atlas",
-      courseId: "c-if2240",
-      courseCode: "IF2240",
-      assignmentId: "a-library",
-      assignmentTitle: "Final Project: Campus Library System",
-      progressPct: 40,
-      health: "stalled",
-      issueSummary: "No handover for 6 days",
-      issueSince: "29 Nov",
-      members: [
-        {
-          id: "u-atlas-1",
-          name: "Dimas Wijaya",
-          initials: "DW",
-          roleLabel: "Lead",
-          contributionPct: 50,
-          handoversCompleted: 1,
-          avgHoldHours: 48,
-        },
-        {
-          id: "u-atlas-2",
-          name: "Siti Rahma",
-          initials: "SR",
-          roleLabel: "Backend",
-          contributionPct: 50,
-          handoversCompleted: 1,
-          avgHoldHours: 36,
-        },
-        {
-          id: "u-atlas-3",
-          name: "Farhan Ali",
-          initials: "FA",
-          roleLabel: "QA",
-          contributionPct: 0,
-          handoversCompleted: 0,
-          avgHoldHours: 144,
-        },
-      ],
-    },
-    {
-      id: "g-lyra",
-      name: "Team Lyra",
-      courseId: "c-if2240",
-      courseCode: "IF2240",
-      assignmentId: "a-library",
-      assignmentTitle: "Final Project: Campus Library System",
-      progressPct: 60,
-      health: "overdue",
-      issueSummary: "2 sub-tasks overdue",
-      issueSince: "2 Dec",
-      members: [
-        {
-          id: "u-lyra-1",
-          name: "Putri Ananda",
-          initials: "PA",
-          roleLabel: "ERD",
-          contributionPct: 55,
-          handoversCompleted: 2,
-          avgHoldHours: 20,
-        },
-        {
-          id: "u-lyra-2",
-          name: "Kevin Tan",
-          initials: "KT",
-          roleLabel: "API",
-          contributionPct: 45,
-          handoversCompleted: 1,
-          avgHoldHours: 52,
-        },
-        {
-          id: "u-lyra-3",
-          name: "Ayu Lestari",
-          initials: "AL",
-          roleLabel: "UI",
-          contributionPct: 0,
-          handoversCompleted: 0,
-          avgHoldHours: 28,
-        },
-      ],
-    },
-    ...EXTRA_ORION_ON_TRACK_GROUPS,
+    ...GENERATED_GROUPS,
   ],
   subtasks: [
     {
       id: "st-1",
       order: 1,
+      weight: 1,
       title: "Requirements analysis",
       description:
         "Gather campus library borrowing rules, fine policies, and user stories for the system.",
@@ -323,6 +445,7 @@ export const INITIAL_STATE: AppState = {
     {
       id: "st-2",
       order: 2,
+      weight: 1,
       title: "ERD design",
       description:
         "Finalize crow's-foot ERD diagram and constraint annotations for lecturer checkpoint.",
@@ -359,6 +482,7 @@ export const INITIAL_STATE: AppState = {
     {
       id: "st-3",
       order: 3,
+      weight: 1,
       title: "Database schema & seed data",
       description:
         "Create PostgreSQL DDL for books, members, loans, and fines tables with realistic seed records.",
@@ -379,6 +503,7 @@ export const INITIAL_STATE: AppState = {
     {
       id: "st-4",
       order: 4,
+      weight: 1,
       title: "API endpoints",
       description:
         "Implement REST endpoints for /books, /loans, and /returns with input validation (parallel branch).",
@@ -396,6 +521,7 @@ export const INITIAL_STATE: AppState = {
     {
       id: "st-5",
       order: 5,
+      weight: 1,
       title: "Final report & slides",
       description:
         "Compile architecture documentation, test results, and presentation slides for lecturer submission.",
@@ -408,6 +534,7 @@ export const INITIAL_STATE: AppState = {
       evidences: [],
       history: [],
     },
+    ...GENERATED_SUBTASKS,
   ],
   handovers: [
     {
@@ -459,16 +586,7 @@ export const INITIAL_STATE: AppState = {
       timestamp: "2 Dec · 17:40",
       type: "accept",
     },
-    {
-      id: "act-4",
-      groupId: "g-lyra",
-      groupName: "Team Lyra",
-      actorName: "Putri Ananda",
-      action: "handed over",
-      target: "Normalization proof → Kevin Tan",
-      timestamp: "1 Dec · 15:20",
-      type: "handover",
-    },
+    ...GENERATED_ACTIVITIES,
   ],
   reports: [
     {

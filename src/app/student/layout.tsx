@@ -8,3 +8,4 @@ export default function StudentLayout({
 }) {
   return <RoleGuard allow="student">{children}</RoleGuard>;
 }
+

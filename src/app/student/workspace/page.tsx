@@ -6,6 +6,7 @@ import { BatonChain } from "@/components/BatonChain";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
 import { Subtask } from "@/lib/types";
+import { computeContribution, formatCount, localizeDateText } from "@/lib/utils";
 
 export default function GroupWorkspacePage() {
   const {
@@ -21,6 +22,7 @@ export default function GroupWorkspacePage() {
 
   const group = state.groups.find((g) => g.id === "g-orion") ?? state.groups[0];
   const subtasks = state.subtasks.filter((s) => s.groupId === group.id);
+  const contribution = computeContribution(group, state.subtasks);
   const myHeldSubtasks = subtasks.filter(
     (s) =>
       s.holderId === currentUser.id &&
@@ -340,7 +342,7 @@ export default function GroupWorkspacePage() {
                       <StatusDot status={st.status} lang={state.lang} />
                     </td>
                     <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                      {st.dueDate}
+                      {localizeDateText(st.dueDate, state.lang)}
                     </td>
                     <td
                       className="text-right"
@@ -395,7 +397,12 @@ export default function GroupWorkspacePage() {
               : "Contribution = sub-tasks accepted by the next holder, weighted by sub-task scope. Unaccepted or overdue work is counted as 0%."}
           </p>
           <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
-            {group.members.map((m) => (
+            {!contribution.hasAcceptedWork && (
+              <p className="py-4 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isId ? "Belum ada pekerjaan yang diterima." : "No accepted work yet."}
+              </p>
+            )}
+            {contribution.members.map((m) => (
               <div
                 key={m.id}
                 className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -430,10 +437,20 @@ export default function GroupWorkspacePage() {
 
                 <div className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-4 tabular-nums">
                   <span>
-                    {m.handoversCompleted} {isId ? "serah terima" : "handovers"}
+                    {formatCount(
+                      m.acceptedHandovers,
+                      "accepted handover",
+                      "accepted handovers",
+                      "serah terima diterima",
+                      state.lang
+                    )}
                   </span>
                   <span>
-                    {isId ? `rata-rata ${m.avgHoldHours}j` : `avg ${m.avgHoldHours}h hold`}
+                    {m.avgHoldHours !== null
+                      ? isId
+                        ? `rata-rata ${m.avgHoldHours}j`
+                        : `avg ${m.avgHoldHours}h`
+                      : "—"}
                   </span>
                 </div>
               </div>

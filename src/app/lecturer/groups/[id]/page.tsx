@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { useApp } from "@/lib/store";
+import { computeContribution, localizeDateText } from "@/lib/utils";
 
 function LecturerGroupDetailContent() {
   const params = useParams<{ id: string }>();
@@ -20,6 +21,7 @@ function LecturerGroupDetailContent() {
   const group =
     state.groups.find((g) => g.id === params?.id) ?? state.groups[0];
   const groupSubtasks = state.subtasks.filter((s) => s.groupId === group.id);
+  const contribution = computeContribution(group, state.subtasks);
   const groupActivities = state.activities.filter((a) => a.groupId === group.id);
   const openReports = state.reports.filter(
     (r) => r.groupId === group.id && r.status === "open"
@@ -51,7 +53,7 @@ function LecturerGroupDetailContent() {
           <div className="flex items-center gap-2">
             <h1 className="text-[24px] font-semibold tracking-tight">{group.name}</h1>
             <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {group.courseCode} · {group.progressPct}%
+              {group.courseCode} · {contribution.progressPct}%
             </span>
           </div>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -114,13 +116,15 @@ function LecturerGroupDetailContent() {
                   <tr className="border-b border-light-border dark:border-dark-border h-9 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <th className="font-normal pr-4">{isId ? "Anggota" : "Member"}</th>
                     <th className="font-normal pr-4">{isId ? "Peran" : "Role"}</th>
-                    <th className="font-normal pr-4 text-right">{isId ? "Serah terima" : "Handovers"}</th>
+                    <th className="font-normal pr-4 text-right">
+                      {isId ? "Serah terima diterima" : "Accepted handovers"}
+                    </th>
                     <th className="font-normal pr-4 text-right">{isId ? "Rata-rata tahan" : "Avg hold"}</th>
                     <th className="font-normal text-right">{isId ? "Kontribusi" : "Share"}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {group.members.map((m) => (
+                  {contribution.members.map((m) => (
                     <tr
                       key={m.id}
                       className="border-b last:border-b-0 border-light-border dark:border-dark-border h-11"
@@ -130,10 +134,10 @@ function LecturerGroupDetailContent() {
                         {m.roleLabel}
                       </td>
                       <td className="pr-4 text-right font-mono text-[12px] tabular-nums">
-                        {m.handoversCompleted}
+                        {m.acceptedHandovers}
                       </td>
                       <td className="pr-4 text-right font-mono text-[12px] tabular-nums">
-                        {m.avgHoldHours}h
+                        {m.avgHoldHours !== null ? `${m.avgHoldHours}h` : "—"}
                       </td>
                       <td className="text-right font-mono text-[13px] font-semibold tabular-nums">
                         {m.contributionPct}%
@@ -184,7 +188,7 @@ function LecturerGroupDetailContent() {
                       <span>{act.target}</span>
                     </p>
                     <span className="font-mono text-[12px] text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary shrink-0">
-                      {act.timestamp}
+                      {localizeDateText(act.timestamp, state.lang)}
                     </span>
                   </div>
                 ))
@@ -302,21 +306,21 @@ function LecturerGroupDetailContent() {
                 <span className="font-mono">5 Dec 2026</span>
               </div>
               <div>
-                <strong>{group.name}</strong> — {group.assignmentTitle} ({group.progressPct}%)
+                <strong>{group.name}</strong> — {group.assignmentTitle} ({contribution.progressPct}%)
               </div>
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-zinc-200 text-zinc-500">
-                    <th className="py-1">Member</th>
-                    <th className="py-1 text-right">Handovers</th>
-                    <th className="py-1 text-right">Share</th>
+                    <th className="py-1">{isId ? "Anggota" : "Member"}</th>
+                    <th className="py-1 text-right">{isId ? "Serah terima diterima" : "Accepted handovers"}</th>
+                    <th className="py-1 text-right">{isId ? "Kontribusi" : "Share"}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {group.members.map((m) => (
+                  {contribution.members.map((m) => (
                     <tr key={m.id} className="border-b border-zinc-100">
                       <td className="py-1.5">{m.name}</td>
-                      <td className="py-1.5 text-right font-mono">{m.handoversCompleted}</td>
+                      <td className="py-1.5 text-right font-mono">{m.acceptedHandovers}</td>
                       <td className="py-1.5 text-right font-mono">{m.contributionPct}%</td>
                     </tr>
                   ))}

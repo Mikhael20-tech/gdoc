@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { StatusDot } from "@/components/StatusDot";
 import { useApp } from "@/lib/store";
+import { localizeDateText } from "@/lib/utils";
 
 export default function StudentDashboardPage() {
   const { state, currentUser, joinCourse, remindMember } = useApp();
@@ -113,7 +114,13 @@ export default function StudentDashboardPage() {
         <div className="bento-card glass-card-hover rounded-3xl border p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isId ? "Menunggu diterima" : "Pending review"}
+              {incomingForMe.length > 0
+                ? isId
+                  ? "Perlu ditinjau"
+                  : "To review"
+                : isId
+                ? "Menunggu diterima"
+                : "Waiting for acceptance"}
             </span>
             <span className="w-8 h-8 rounded-xl border border-light-border dark:border-dark-border flex items-center justify-center text-baton-amber-light dark:text-baton-amber">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -207,7 +214,7 @@ export default function StudentDashboardPage() {
                     <>
                       <span className="text-[14px] font-medium">
                         {isId
-                          ? `Kamu memegang: ${myHeldSubtask.title} · tenggat ${myHeldSubtask.dueDate}`
+                          ? `Kamu memegang: ${myHeldSubtask.title} · tenggat ${localizeDateText(myHeldSubtask.dueDate, state.lang)}`
                           : `You hold: ${myHeldSubtask.title} · due ${myHeldSubtask.dueDate}`}
                       </span>
                       <StatusDot status={myHeldSubtask.status} lang={state.lang} />

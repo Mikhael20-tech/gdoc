@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
+import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
 
 export default function LecturerAssignmentsPage() {
   const router = useRouter();
@@ -86,13 +87,17 @@ export default function LecturerAssignmentsPage() {
                   {a.courseCode}
                 </span>
                 <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isId ? "Tenggat" : "Due"} {a.dueDate}
+                  {isId ? "Tenggat" : "Due"} {localizeDateText(a.dueDate, state.lang)}
                 </span>
               </div>
               <h2 className="text-[15px] font-semibold">{a.title}</h2>
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1">
                 <span>
-                  {groupsForA.length > 0 ? `${onTrack} on track · ${stalled} stalled · ${overdue} overdue` : `${a.groupCount} ${isId ? "kelompok" : "groups"}`}
+                  {groupsForA.length > 0
+                    ? isId
+                      ? `${onTrack} lancar · ${stalled} macet · ${overdue} terlambat`
+                      : `${onTrack} on track · ${stalled} stalled · ${overdue} overdue`
+                    : `${a.groupCount} ${isId ? "kelompok" : "groups"}`}
                 </span>
                 {openReps > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-status-overdue/12 text-status-overdue font-medium">
@@ -121,7 +126,7 @@ export default function LecturerAssignmentsPage() {
             {(
               [
                 { id: "all", label: isId ? "Semua" : "All" },
-                { id: "on_track", label: "On track" },
+                { id: "on_track", label: isId ? "Lancar" : "On track" },
                 { id: "stalled", label: isId ? "Macet" : "Stalled" },
                 { id: "overdue", label: isId ? "Terlambat" : "Overdue" },
                 { id: "reports", label: isId ? "Ada laporan" : "Has reports" },
@@ -208,7 +213,7 @@ export default function LecturerAssignmentsPage() {
                                 : "bg-status-done"
                             }`}
                           />
-                          <span>{g.issueSummary ?? "On track"}</span>
+                          <span>{localizeGroupIssue(g.issueSummary, state.lang)}</span>
                         </span>
                       </td>
                       <td className="pr-4 text-right font-mono text-[12px]">

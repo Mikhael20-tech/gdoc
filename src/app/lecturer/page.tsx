@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
 import { Course } from "@/lib/types";
+import { localizeDateText, localizeGroupIssue } from "@/lib/utils";
 
 export default function LecturerDashboardPage() {
   const { state, createCourse, remindMember, showToast } = useApp();
@@ -17,12 +18,20 @@ export default function LecturerDashboardPage() {
   const [createError, setCreateError] = useState("");
   const [createdCourse, setCreatedCourse] = useState<Course | null>(null);
 
-  const openReports = state.reports.filter((r) => r.status === "open").length;
-  const attentionGroups = state.groups.filter((g) => g.health !== "on_track");
-  const stalledOnlyCount = state.groups.filter((g) => g.health === "stalled").length;
-  const overdueOnlyCount = state.groups.filter((g) => g.health === "overdue").length;
-  const onTrackCount = state.groups.filter((g) => g.health === "on_track").length;
-  const totalGroupsCount = state.groups.length;
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(
+    state.courses[0]?.id ?? "c-if2240"
+  );
+  const selectedCourse =
+    state.courses.find((c) => c.id === selectedCourseId) ?? state.courses[0];
+  const courseGroups = state.groups.filter((g) => g.courseId === selectedCourse.id);
+  const openReports = state.reports.filter(
+    (r) => r.status === "open" && r.courseCode === selectedCourse.code
+  ).length;
+  const attentionGroups = courseGroups.filter((g) => g.health !== "on_track");
+  const stalledOnlyCount = courseGroups.filter((g) => g.health === "stalled").length;
+  const overdueOnlyCount = courseGroups.filter((g) => g.health === "overdue").length;
+  const onTrackCount = courseGroups.filter((g) => g.health === "on_track").length;
+  const totalGroupsCount = courseGroups.length;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -82,6 +91,31 @@ export default function LecturerDashboardPage() {
           </Link>
         </div>
       </section>
+
+      {/* Course Selector for KPI & Needs Attention (Tugas 4, Option A) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId ? "Filter mata kuliah:" : "Course filter:"}
+          </span>
+          <select
+            aria-label="Course filter"
+            value={selectedCourse.id}
+            onChange={(e) => setSelectedCourseId(e.target.value)}
+            className="h-8 px-3 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium"
+          >
+            {state.courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.code} · {c.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {selectedCourse.studentCount} {isId ? "mahasiswa" : "students"} ·{" "}
+          {totalGroupsCount} {isId ? "kelompok" : "groups"}
+        </span>
+      </div>
 
       {/* 4 Bento KPI Stat Cards (C5: On track + Stalled + Overdue = Total) */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -159,7 +193,7 @@ export default function LecturerDashboardPage() {
             {isId ? "Perlu perhatian" : "Needs attention"}
           </h2>
           <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isId ? "Di semua mata kuliah" : "Across all courses"}
+            {selectedCourse.code} · {selectedCourse.title}
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -196,11 +230,11 @@ export default function LecturerDashboardPage() {
                           g.health === "overdue" ? "bg-status-overdue" : "bg-baton-amber"
                         }`}
                       />
-                      <span>{g.issueSummary}</span>
+                      <span>{localizeGroupIssue(g.issueSummary, state.lang)}</span>
                     </span>
                   </td>
                   <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                    {g.issueSince}
+                    {localizeDateText(g.issueSince ?? "", state.lang)}
                   </td>
                   <td className="text-right">
                     <div className="inline-flex items-center gap-4">
