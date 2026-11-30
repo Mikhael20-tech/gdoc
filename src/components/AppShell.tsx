@@ -530,8 +530,8 @@ export function AppShell({
                   )}
                 </span>
                 {(!sidebarCollapsed || mobileMenuOpen) && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated">
-                    {state.lang === "ID" ? "Segera" : "Soon"}
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-baton-amber/15 text-baton-amber-light dark:text-baton-amber font-medium">
+                    {state.lang === "ID" ? "Fase 2" : "Phase 2"}
                   </span>
                 )}
               </Link>

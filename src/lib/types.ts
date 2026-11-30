@@ -164,6 +164,31 @@ export interface NotificationItem {
   href?: string;
 }
 
+export type ThesisChapterStatus =
+  | "waiting"
+  | "drafting"
+  | "in_review"
+  | "revision"
+  | "approved";
+
+export interface ThesisChapter {
+  id: string;
+  order: number;
+  titleEn: string;
+  titleId: string;
+  studentId: string;
+  studentName: string;
+  advisorId: string;
+  advisorName: string;
+  status: ThesisChapterStatus;
+  dueDate: string;
+  updatedAt: string;
+  draftUrl?: string;
+  draftLabel?: string;
+  studentNote?: string;
+  advisorNote?: string;
+}
+
 export interface AppState {
   currentUserId: string;
   theme: ThemeMode;
@@ -177,5 +202,6 @@ export interface AppState {
   activities: ActivityEvent[];
   reports: InactiveReport[];
   notifications: NotificationItem[];
+  thesisChapters?: ThesisChapter[];
 }
 

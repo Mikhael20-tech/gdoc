@@ -65,6 +65,14 @@ interface AppContextValue {
   updateReportNote: (reportId: string, lecturerNote: string) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
+  submitThesisChapter: (input: {
+    chapterId: string;
+    draftUrl: string;
+    draftLabel: string;
+    studentNote: string;
+  }) => void;
+  approveThesisChapter: (chapterId: string, advisorNote?: string) => void;
+  returnThesisChapter: (chapterId: string, advisorNote: string) => void;
   resetDemoData: () => void;
 }
 
@@ -1077,6 +1085,142 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const submitThesisChapter = (input: {
+    chapterId: string;
+    draftUrl: string;
+    draftLabel: string;
+    studentNote: string;
+  }) => {
+    setState((prev) => {
+      const chapters = prev.thesisChapters ?? INITIAL_STATE.thesisChapters ?? [];
+      const target = chapters.find((c) => c.id === input.chapterId);
+      return {
+        ...prev,
+        thesisChapters: chapters.map((c) =>
+          c.id === input.chapterId
+            ? {
+                ...c,
+                status: "in_review" as const,
+                draftUrl: input.draftUrl,
+                draftLabel: input.draftLabel,
+                studentNote: input.studentNote,
+                updatedAt: "Submitted just now",
+              }
+            : c
+        ),
+        notifications: target
+          ? [
+              {
+                id: `notif-${Date.now()}`,
+                userId: target.advisorId,
+                title: state.lang === "ID" ? "Draf bab masuk" : "Thesis draft submitted",
+                body: `${currentUser.name} submitted ${state.lang === "ID" ? target.titleId : target.titleEn}.`,
+                timestamp: "Just now",
+                read: false,
+                href: "/thesis",
+              },
+              ...prev.notifications,
+            ]
+          : prev.notifications,
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? "Draf bab dikirim ke dosen pembimbing"
+        : "Chapter draft sent to advisor"
+    );
+  };
+
+  const approveThesisChapter = (chapterId: string, advisorNote?: string) => {
+    setState((prev) => {
+      const chapters = prev.thesisChapters ?? INITIAL_STATE.thesisChapters ?? [];
+      const current = chapters.find((c) => c.id === chapterId);
+      const nextChapter = current
+        ? chapters.find((c) => c.order > current.order && c.status === "waiting")
+        : undefined;
+
+      return {
+        ...prev,
+        thesisChapters: chapters.map((c) => {
+          if (c.id === chapterId) {
+            return {
+              ...c,
+              status: "approved" as const,
+              advisorNote: advisorNote?.trim() || c.advisorNote || "Approved",
+              updatedAt: "Approved just now",
+            };
+          }
+          if (nextChapter && c.id === nextChapter.id) {
+            return {
+              ...c,
+              status: "drafting" as const,
+              updatedAt: "Unlocked for drafting",
+            };
+          }
+          return c;
+        }),
+        notifications: current
+          ? [
+              {
+                id: `notif-${Date.now()}`,
+                userId: current.studentId,
+                title: state.lang === "ID" ? "Bab skripsi disetujui" : "Thesis chapter approved",
+                body: `${current.advisorName} approved ${state.lang === "ID" ? current.titleId : current.titleEn}.`,
+                timestamp: "Just now",
+                read: false,
+                href: "/thesis",
+              },
+              ...prev.notifications,
+            ]
+          : prev.notifications,
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? "Bab disetujui & bab berikutnya dibuka"
+        : "Chapter approved & next chapter unlocked"
+    );
+  };
+
+  const returnThesisChapter = (chapterId: string, advisorNote: string) => {
+    setState((prev) => {
+      const chapters = prev.thesisChapters ?? INITIAL_STATE.thesisChapters ?? [];
+      const current = chapters.find((c) => c.id === chapterId);
+      return {
+        ...prev,
+        thesisChapters: chapters.map((c) =>
+          c.id === chapterId
+            ? {
+                ...c,
+                status: "revision" as const,
+                advisorNote,
+                updatedAt: "Revision requested",
+              }
+            : c
+        ),
+        notifications: current
+          ? [
+              {
+                id: `notif-${Date.now()}`,
+                userId: current.studentId,
+                title: state.lang === "ID" ? "Revisi bab skripsi" : "Thesis revision requested",
+                body: `${current.advisorName}: ${advisorNote}`,
+                timestamp: "Just now",
+                read: false,
+                href: "/thesis",
+              },
+              ...prev.notifications,
+            ]
+          : prev.notifications,
+      };
+    });
+    showToast(
+      state.lang === "ID"
+        ? "Catatan revisi dikirim ke mahasiswa"
+        : "Revision request sent to student"
+    );
+  };
+
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
@@ -1128,6 +1272,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateReportNote,
         markNotificationRead,
         markAllNotificationsRead,
+        submitThesisChapter,
+        approveThesisChapter,
+        returnThesisChapter,
         resetDemoData,
       }}
     >
