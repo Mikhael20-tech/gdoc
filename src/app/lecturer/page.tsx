@@ -195,6 +195,13 @@ export default function LecturerDashboardPage() {
             {selectedCourse.code} · {selectedCourse.title}
           </span>
         </div>
+        {attentionGroups.length === 0 ? (
+          <div className="py-8 text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isId
+              ? "Semua kelompok di mata kuliah ini berjalan lancar."
+              : "All groups in this course are on track."}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -210,13 +217,13 @@ export default function LecturerDashboardPage() {
               {attentionGroups.map((g) => (
                 <tr
                   key={g.id}
-                  className="border-b border-light-border dark:border-dark-border h-11 hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  className="border-b last:border-b-0 border-light-border dark:border-dark-border h-13 hover:bg-light-surface-elevated/60 dark:hover:bg-dark-surface-elevated/60 transition-colors"
                 >
-                  <td className="pr-4 text-[13px] font-medium">{g.name}</td>
-                  <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <td className="pr-4 text-[13px] font-medium whitespace-nowrap">{g.name}</td>
+                  <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
                     {g.courseCode}
                   </td>
-                  <td className="pr-4 text-[13px]">
+                  <td className="pr-4 text-[13px] whitespace-nowrap">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[12px] ${
                         g.health === "overdue"
@@ -225,30 +232,30 @@ export default function LecturerDashboardPage() {
                       }`}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           g.health === "overdue" ? "bg-status-overdue" : "bg-baton-amber"
                         }`}
                       />
                       <span>{localizeGroupIssue(g.issueSummary, state.lang)}</span>
                     </span>
                   </td>
-                  <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  <td className="pr-4 font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
                     {localizeDateText(g.issueSince ?? "", state.lang)}
                   </td>
-                  <td className="text-right">
-                    <div className="inline-flex items-center gap-4">
+                  <td className="text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-2">
                       <Link
                         href={`/lecturer/groups/${g.id}`}
-                        className="text-[13px] font-medium hover:underline"
+                        className="h-7 px-2.5 inline-flex items-center rounded-lg text-[12px] font-medium text-baton-amber-light dark:text-baton-amber hover:bg-baton-amber/10"
                       >
-                        {isId ? "Lihat" : "View"}
+                        {isId ? "Lihat ›" : "View ›"}
                       </Link>
                       <button
                         type="button"
                         onClick={() =>
                           remindMember(g.name, g.issueSummary ?? "overdue sub-task")
                         }
-                        className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                        className="h-7 px-2.5 inline-flex items-center rounded-lg border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                       >
                         {isId ? "Ingatkan" : "Remind"}
                       </button>
@@ -259,6 +266,7 @@ export default function LecturerDashboardPage() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Bottom 2 Bento Columns: Courses + Recent Handovers */}
