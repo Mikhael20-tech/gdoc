@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatonChain } from "@/components/BatonChain";
 import { SelectField } from "@/components/SelectField";
@@ -16,7 +17,10 @@ import {
   localizeRelativeTime,
 } from "@/lib/utils";
 
-export default function GroupWorkspacePage() {
+function GroupWorkspaceContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const assignmentParam = searchParams.get("assignment");
   const {
     state,
     currentUser,
@@ -28,9 +32,18 @@ export default function GroupWorkspacePage() {
   } = useApp();
   const isId = state.lang === "ID";
 
+  const myGroups = state.groups.filter((g) =>
+    g.members.some((m) => m.id === currentUser.id)
+  );
   const group =
-    state.groups.find((g) => g.members.some((m) => m.id === currentUser.id)) ??
+    (assignmentParam
+      ? myGroups.find((g) => g.assignmentId === assignmentParam)
+      : undefined) ??
+    myGroups[0] ??
     state.groups[0];
+  const groupAssignment = group
+    ? state.assignments.find((a) => a.id === group.assignmentId)
+    : undefined;
   const subtasks = group ? state.subtasks.filter((s) => s.groupId === group.id) : [];
   const contribution = group
     ? computeContribution(group, state.subtasks)
@@ -275,18 +288,34 @@ export default function GroupWorkspacePage() {
             </span>
           </div>
           <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {group.assignmentTitle} · {isId ? "Tenggat 20 Des 2026" : "Due 20 Dec 2026"}
+            {group.assignmentTitle}
+            {groupAssignment?.dueDate
+              ? ` · ${isId ? "Tenggat" : "Due"} ${localizeDateText(groupAssignment.dueDate, state.lang)}`
+              : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {myGroups.length > 1 && (
+            <SelectField
+              ariaLabel={isId ? "Pilih tugas kelompok" : "Select group assignment"}
+              size="sm"
+              value={group.assignmentId}
+              onValueChange={(val) => router.push(`/student/workspace?assignment=${val}`)}
+              options={myGroups.map((mg) => ({
+                value: mg.assignmentId,
+                label: `${mg.courseCode} · ${mg.name} — ${mg.assignmentTitle}`,
+              }))}
+            />
+          )}
           <button
             type="button"
+            disabled={otherMembers.length === 0}
             onClick={() => {
               setReportError("");
               setReportOpen(true);
             }}
-            className="min-h-[36px] px-3 rounded-xl border border-light-border dark:border-dark-border text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+            className="min-h-[36px] px-3 rounded-xl border border-light-border dark:border-dark-border text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isId ? "Laporkan anggota tidak aktif" : "Report inactive member"}
           </button>
@@ -1067,5 +1096,13 @@ export default function GroupWorkspacePage() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+export default function GroupWorkspacePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <GroupWorkspaceContent />
+    </Suspense>
   );
 }

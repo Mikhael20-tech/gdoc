@@ -107,7 +107,7 @@ export default function StudentCoursesPage() {
                       </span>
                     </div>
                     <Link
-                      href="/student/workspace"
+                      href={`/student/workspace?assignment=${a.id}`}
                       className="min-h-[32px] px-3 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated shrink-0 self-start sm:self-center"
                     >
                       {isId ? "Buka ruang kelompok →" : "Open group workspace →"}

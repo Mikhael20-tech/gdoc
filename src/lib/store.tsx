@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { useRouter } from "next/navigation";
 import { INITIAL_STATE } from "./mock-data";
 import { supabase, SUPABASE_ROW_ID } from "./supabase";
-import { computeContribution } from "./utils";
+import { computeContribution, formatDemoDateFromIso } from "./utils";
 import {
   AppState,
   Assignment,
@@ -148,6 +148,140 @@ function recomputeGroupStats(
   };
 }
 
+const STAGE_TITLES = [
+  "Research & Plan",
+  "Core Implementation",
+  "Integration & Testing",
+  "Final Review & Submission",
+];
+const STAGE_ROLES = [
+  "Lead & Planning",
+  "Implementation",
+  "Integration & QA",
+  "Review & Docs",
+];
+
+function reconcileCourseGroups(base: AppState): { nextState: AppState; changed: boolean } {
+  let changed = false;
+  const groups = base.groups.map((g) => ({ ...g, members: [...g.members] }));
+  const subtasks = [...base.subtasks];
+
+  for (const assignment of base.assignments) {
+    const course = base.courses.find((c) => c.id === assignment.courseId);
+    if (!course) continue;
+    const enrolledUsers = (course.enrolledStudentIds ?? [])
+      .map((id) => base.users.find((u) => u.id === id))
+      .filter((u): u is User => Boolean(u));
+    if (enrolledUsers.length === 0) continue;
+
+    const assignmentGroups = groups.filter((g) => g.assignmentId === assignment.id);
+    const assignedIds = new Set(
+      assignmentGroups.flatMap((g) => g.members.map((m) => m.id))
+    );
+    const unassigned = enrolledUsers.filter((u) => !assignedIds.has(u.id));
+
+    const dueIso = assignment.dueDate.slice(0, 10);
+    const dueDisplay = /^\d{4}-\d{2}-\d{2}$/.test(dueIso)
+      ? formatDemoDateFromIso(dueIso)
+      : assignment.dueDate;
+
+    for (const stu of unassigned) {
+      changed = true;
+      let targetGroup = groups.find(
+        (g) => g.assignmentId === assignment.id && g.members.length < 4
+      );
+      if (!targetGroup) {
+        const groupNum =
+          groups.filter((g) => g.assignmentId === assignment.id).length + 1;
+        targetGroup = {
+          id: `g-${assignment.id}-${groupNum}`,
+          name: `Group ${groupNum}`,
+          courseId: course.id,
+          courseCode: course.code,
+          assignmentId: assignment.id,
+          assignmentTitle: assignment.title,
+          members: [],
+          progressPct: 0,
+          health: "on_track",
+        };
+        groups.push(targetGroup);
+      }
+
+      const memberIdx = targetGroup.members.length;
+      targetGroup.members.push({
+        id: stu.id,
+        name: stu.name,
+        initials: stu.initials,
+        roleLabel: STAGE_ROLES[memberIdx % STAGE_ROLES.length],
+        contributionPct: 0,
+        handoversCompleted: 0,
+        avgHoldHours: 0,
+      });
+
+      const groupSubtasks = subtasks.filter((s) => s.groupId === targetGroup!.id);
+      if (!groupSubtasks.some((s) => s.holderId === stu.id)) {
+        const order = groupSubtasks.length + 1;
+        const hasActiveOrDone = groupSubtasks.some(
+          (st) =>
+            st.status === "holding" ||
+            st.status === "handover_pending" ||
+            st.status === "done" ||
+            st.status === "returned"
+        );
+        subtasks.push({
+          id: `st-${targetGroup.id}-${order}`,
+          order,
+          lane: "main",
+          weight: 1,
+          title: STAGE_TITLES[(order - 1) % STAGE_TITLES.length],
+          description: assignment.description,
+          groupId: targetGroup.id,
+          holderId: stu.id,
+          holderName: stu.name,
+          status: hasActiveOrDone ? "waiting" : "holding",
+          dueDate: dueDisplay,
+          updatedAt: "Just now",
+          evidences: [],
+          history: [
+            {
+              id: `h-${targetGroup.id}-${order}`,
+              actor: course.lecturerName,
+              action: hasActiveOrDone
+                ? "assigned relay stage"
+                : "started relay baton",
+              timestamp: "Just now",
+            },
+          ],
+        });
+      }
+    }
+  }
+
+  const nextAssignments = base.assignments.map((a) => {
+    const count = groups.filter((g) => g.assignmentId === a.id).length;
+    if (a.groupCount !== count) changed = true;
+    return a.groupCount === count ? a : { ...a, groupCount: count };
+  });
+
+  const nextCourses = base.courses.map((c) => {
+    const count = groups.filter((g) => g.courseId === c.id).length;
+    if (c.groupCount !== count) changed = true;
+    return c.groupCount === count ? c : { ...c, groupCount: count };
+  });
+
+  if (!changed) return { nextState: base, changed: false };
+  return {
+    changed: true,
+    nextState: {
+      ...base,
+      courses: nextCourses,
+      assignments: nextAssignments,
+      groups,
+      subtasks,
+    },
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState<AppState>(INITIAL_STATE);
@@ -225,15 +359,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const normalizedSubtasks = (remote.subtasks ?? []).map((s) =>
               s.id === "st-4" ? { ...s, lane: s.lane ?? ("parallel" as const) } : s
             );
-            skipNextRemotePush.current = true;
-            setState((prev) => ({
+            const reconciled = reconcileCourseGroups({
               ...remote,
               subtasks: normalizedSubtasks,
+            });
+            skipNextRemotePush.current = true;
+            setState((prev) => ({
+              ...reconciled.nextState,
               // Keep per-browser active persona, theme, and language
               currentUserId: prev.currentUserId,
               theme: prev.theme,
               lang: prev.lang,
             }));
+            if (reconciled.changed) {
+              await sb.from("af_app_state").upsert({
+                id: SUPABASE_ROW_ID,
+                payload: reconciled.nextState,
+                updated_at: new Date().toISOString(),
+              });
+            }
           }
         } else {
           // Seed Supabase with INITIAL_STATE on first run
@@ -436,8 +580,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     }
     if (found.enrolledStudentIds.includes(currentUser.id)) {
+      const { nextState: reconciledState, changed } = reconcileCourseGroups(baseState);
       skipNextRemotePush.current = true;
-      setState(baseState);
+      setState(reconciledState);
+      if (changed && supabase) {
+        try {
+          await supabase.from("af_app_state").upsert({
+            id: SUPABASE_ROW_ID,
+            payload: reconciledState,
+            updated_at: new Date().toISOString(),
+          });
+        } catch {
+          // ignore
+        }
+      }
       return { ok: true, course: found };
     }
 
@@ -446,7 +602,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       studentCount: found.studentCount + 1,
       enrolledStudentIds: [...found.enrolledStudentIds, currentUser.id],
     };
-    const nextState: AppState = {
+    const enrolledSnapshot: AppState = {
       ...baseState,
       courses: baseState.courses.map((c) =>
         c.id === found.id ? updatedCourse : c
@@ -465,6 +621,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...baseState.activities,
       ],
     };
+    const { nextState } = reconcileCourseGroups(enrolledSnapshot);
 
     skipNextRemotePush.current = true;
     setState(nextState);
@@ -637,11 +794,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       skipNextRemotePush.current = true;
     }
-    setState((prev) => ({
-      ...prev,
-      assignments: [newAssignment, ...prev.assignments],
-      activities: [newAct, ...prev.activities],
-    }));
+    setState((prev) => {
+      const draft: AppState = {
+        ...prev,
+        assignments: [newAssignment, ...prev.assignments],
+        activities: [newAct, ...prev.activities],
+      };
+      return reconcileCourseGroups(draft).nextState;
+    });
 
     if (supabase) {
       const sb = supabase;
@@ -657,13 +817,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             newAssignment,
             ...(remote.assignments ?? []).filter((a) => a.id !== newAssignment.id),
           ];
+          const reconciled = reconcileCourseGroups({
+            ...remote,
+            assignments: mergedAssignments,
+            activities: [newAct, ...(remote.activities ?? [])],
+          }).nextState;
+          skipNextRemotePush.current = true;
+          setState((prev) => ({
+            ...reconciled,
+            currentUserId: prev.currentUserId,
+            theme: prev.theme,
+            lang: prev.lang,
+          }));
           await sb.from("af_app_state").upsert({
             id: SUPABASE_ROW_ID,
-            payload: {
-              ...remote,
-              assignments: mergedAssignments,
-              activities: [newAct, ...(remote.activities ?? [])],
-            },
+            payload: reconciled,
             updated_at: new Date().toISOString(),
           });
           setDbStatus("connected");
