@@ -29,10 +29,9 @@ export function AppShell({
     currentUser,
     toggleTheme,
     toggleLang,
-    switchUser,
     markNotificationRead,
     markAllNotificationsRead,
-    resetDemoData,
+    signOut,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -276,18 +275,6 @@ export function AppShell({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span>{state.lang === "ID" ? "Data demo" : "Demo data"}</span>
-            <span className="text-light-border dark:text-dark-border">·</span>
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="hover:text-light-on-surface dark:hover:text-dark-on-surface font-medium"
-            >
-              {state.lang === "ID" ? "Atur ulang demo" : "Reset demo"}
-            </button>
-          </div>
-
           <button
             type="button"
             aria-label="Search"
@@ -365,51 +352,38 @@ export function AppShell({
                 />
                 <div className="animate-modal-pop absolute right-0 mt-2 w-64 rounded-2xl border glass-elevated p-2 z-50">
                 <div className="px-2.5 py-2 border-b border-light-border dark:border-dark-border">
-                  <div className="text-[13px] font-medium text-light-on-surface dark:text-dark-on-surface">
+                  <div className="text-[13px] font-medium text-light-on-surface dark:text-dark-on-surface truncate">
                     {currentUser.name}
                   </div>
-                  <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {currentUser.role === "lecturer" ? "Lecturer" : "Student"}
+                  <div className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {currentUser.email || (currentUser.role === "lecturer" ? "Lecturer" : "Student")}
                   </div>
                 </div>
-                <div className="py-1.5">
-                  <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-                    Switch demo persona
-                  </div>
-                  {[
-                    { id: "u-raka", label: "Raka Pratama (Student)", to: "/student" },
-                    { id: "u-nadia", label: "Nadia Putri (Student)", to: "/student/handovers" },
-                    { id: "u-sari", label: "Dr. Sari Wulandari (Lecturer)", to: "/lecturer" },
-                  ].map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        switchUser(p.id);
-                        setUserMenuOpen(false);
-                        router.push(p.to);
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] flex items-center justify-between hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated ${
-                        currentUser.id === p.id
-                          ? "text-baton-amber-light dark:text-baton-amber font-medium"
-                          : "text-light-on-surface dark:text-dark-on-surface"
-                      }`}
-                    >
-                      <span>{p.label}</span>
-                      {currentUser.id === p.id && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-baton-amber" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <div className="pt-1 border-t border-light-border dark:border-dark-border">
+                <div className="py-1 flex flex-col gap-0.5">
                   <Link
                     href="/settings"
                     onClick={() => setUserMenuOpen(false)}
+                    className="block px-2.5 py-1.5 rounded-lg text-[13px] text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  >
+                    {state.lang === "ID" ? "Pengaturan & Profil" : "Settings & Profile"}
+                  </Link>
+                  <Link
+                    href="/auth/sign-in"
+                    onClick={() => setUserMenuOpen(false)}
                     className="block px-2.5 py-1.5 rounded-lg text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
                   >
-                    Settings
+                    {state.lang === "ID" ? "Ganti akun" : "Switch account"}
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      signOut();
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] text-status-overdue hover:bg-status-overdue/10"
+                  >
+                    {state.lang === "ID" ? "Keluar" : "Sign out"}
+                  </button>
                 </div>
               </div>
               </>
@@ -564,40 +538,37 @@ export function AppShell({
                   onClick={() => setSidebarProfileOpen(false)}
                 />
                 <div className="animate-modal-pop absolute left-0 bottom-full mb-2 min-w-[224px] rounded-2xl border glass-elevated p-2 z-50">
-                  <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-light-on-surface-tertiary dark:text-dark-on-surface-tertiary">
-                    {state.lang === "ID" ? "Ganti profil demo" : "Switch profile"}
-                  </div>
-                  {[
-                    { id: "u-raka", label: "Raka Pratama", role: "Student", to: "/student" },
-                    { id: "u-nadia", label: "Nadia Putri", role: "Student", to: "/student/handovers" },
-                    { id: "u-sari", label: "Dr. Sari Wulandari", role: "Lecturer", to: "/lecturer" },
-                  ].map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        switchUser(p.id);
-                        setSidebarProfileOpen(false);
-                        setMobileMenuOpen(false);
-                        router.push(p.to);
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] flex items-center justify-between hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated ${
-                        currentUser.id === p.id
-                          ? "text-baton-amber-light dark:text-baton-amber font-medium"
-                          : "text-light-on-surface dark:text-dark-on-surface"
-                      }`}
-                    >
-                      <span className="flex flex-col">
-                        <span>{p.label}</span>
-                        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {p.role}
-                        </span>
-                      </span>
-                      {currentUser.id === p.id && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-baton-amber shrink-0" />
-                      )}
-                    </button>
-                  ))}
+                  <Link
+                    href="/settings"
+                    onClick={() => {
+                      setSidebarProfileOpen(false);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="block px-2.5 py-1.5 rounded-lg text-[12px] text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  >
+                    {state.lang === "ID" ? "Pengaturan & Profil" : "Settings & Profile"}
+                  </Link>
+                  <Link
+                    href="/auth/sign-in"
+                    onClick={() => {
+                      setSidebarProfileOpen(false);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="block px-2.5 py-1.5 rounded-lg text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                  >
+                    {state.lang === "ID" ? "Ganti akun" : "Switch account"}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarProfileOpen(false);
+                      setMobileMenuOpen(false);
+                      signOut();
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] text-status-overdue hover:bg-status-overdue/10"
+                  >
+                    {state.lang === "ID" ? "Keluar" : "Sign out"}
+                  </button>
                 </div>
               </>
             )}

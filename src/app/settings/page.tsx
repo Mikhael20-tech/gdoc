@@ -7,8 +7,6 @@ import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/lib/store";
 import { User } from "@/lib/types";
 
-const CORE_DEMO_IDS = new Set(["u-raka", "u-nadia", "u-bima", "u-laras", "u-sari"]);
-
 function ProfileEditor({
   user,
   isId,
@@ -189,7 +187,7 @@ export default function SettingsPage() {
     switchUser,
     updateProfile,
     deleteAccount,
-    resetDemoData,
+    signOut,
   } = useApp();
 
   const isId = state.lang === "ID";
@@ -281,7 +279,6 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {state.users.map((u) => {
               const isActive = u.id === currentUser.id;
-              const isCustom = !CORE_DEMO_IDS.has(u.id);
               return (
                 <div key={u.id} className="inline-flex items-center gap-1">
                   <button
@@ -298,16 +295,14 @@ export default function SettingsPage() {
                   >
                     {u.name} ({u.role === "lecturer" ? (isId ? "Dosen" : "Lecturer") : isId ? "Mhs" : "Student"})
                   </button>
-                  {isCustom && (
-                    <button
-                      type="button"
-                      onClick={() => deleteAccount(u.id)}
-                      title={isId ? "Hapus akun" : "Delete account"}
-                      className="h-8 px-2 rounded-lg border border-status-overdue/40 text-status-overdue text-[11px] hover:bg-status-overdue/10"
-                    >
-                      ✕
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => deleteAccount(u.id)}
+                    title={isId ? "Hapus akun" : "Delete account"}
+                    className="h-8 px-2 rounded-lg border border-status-overdue/40 text-status-overdue text-[11px] hover:bg-status-overdue/10"
+                  >
+                    ✕
+                  </button>
                 </div>
               );
             })}
@@ -350,17 +345,21 @@ export default function SettingsPage() {
 
         <div className="py-5 flex items-center justify-between gap-4">
           <div>
-            <div className="text-[14px] font-medium">Reset demo data</div>
+            <div className="text-[14px] font-medium">
+              {isId ? "Keluar dari akun" : "Sign out"}
+            </div>
             <div className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Clear localStorage and restore the initial Team Orion & IF2240 state.
+              {isId
+                ? "Keluar dari sesi aktif di perangkat ini tanpa menghapus data di Supabase."
+                : "Sign out of the active session on this device without deleting Supabase data."}
             </div>
           </div>
           <button
             type="button"
-            onClick={resetDemoData}
-            className="h-8 px-3 rounded-lg border border-status-overdue text-status-overdue text-[12px] font-medium hover:bg-status-overdue/10"
+            onClick={signOut}
+            className="h-8 px-3 rounded-lg border border-status-overdue text-status-overdue text-[12px] font-medium hover:bg-status-overdue/10 shrink-0"
           >
-            Reset data
+            {isId ? "Keluar" : "Sign out"}
           </button>
         </div>
       </div>

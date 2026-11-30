@@ -1,22 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
 import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
-import { BatonChain } from "@/components/BatonChain";
 
 export default function LandingPage() {
-  const router = useRouter();
-  const { state, toggleTheme, toggleLang, switchUser } = useApp();
+  const { state, isAuthenticated, currentUser, toggleTheme, toggleLang } = useApp();
   const isId = state.lang === "ID";
-
-  const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
-
-  const enterAs = (userId: string, path: string) => {
-    switchUser(userId);
-    router.push(path);
-  };
 
   return (
     <div className="min-h-screen flex flex-col relative bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background overflow-x-hidden">
@@ -76,7 +66,7 @@ export default function LandingPage() {
       <main className="flex-1 max-w-[1040px] mx-auto w-full px-4 sm:px-8 py-14 flex flex-col gap-12">
         <section className="animate-fade-up flex flex-col gap-5 max-w-[700px]">
           <span className="font-mono text-[12px] text-baton-amber-light dark:text-baton-amber">
-            Telkom University Surabaya · IF2240 Demo
+            Telkom University Surabaya
           </span>
           <h1 className="text-[34px] sm:text-[42px] font-semibold tracking-tight leading-[1.15]">
             {isId
@@ -90,56 +80,30 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => enterAs("u-raka", "/student")}
-              className="min-h-[38px] px-4 rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
-            >
-              {isId ? "Demo sebagai Mahasiswa (Raka)" : "Demo as Student (Raka)"}
-            </button>
-            <button
-              type="button"
-              onClick={() => enterAs("u-nadia", "/student/handovers")}
-              className="min-h-[38px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-            >
-              {isId
-                ? "Coba sebagai Nadia — terima estafet"
-                : "Demo as Nadia — accept handover"}
-            </button>
-            <button
-              type="button"
-              onClick={() => enterAs("u-sari", "/lecturer")}
-              className="min-h-[38px] px-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
-            >
-              {isId ? "Demo sebagai Dosen (Dr. Sari)" : "Demo as Lecturer (Dr. Sari)"}
-            </button>
+            {isAuthenticated ? (
+              <Link
+                href={currentUser.role === "lecturer" ? "/lecturer" : "/student"}
+                className="min-h-[38px] px-5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
+              >
+                {isId ? `Buka Dashboard (${currentUser.name}) →` : `Open Dashboard (${currentUser.name}) →`}
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/auth/sign-in"
+                  className="min-h-[38px] px-5 inline-flex items-center rounded-xl bg-baton-amber text-on-baton-amber text-[13px] font-medium hover:opacity-90"
+                >
+                  {isId ? "Masuk ke akun" : "Sign in"}
+                </Link>
+                <Link
+                  href="/auth/sign-up"
+                  className="min-h-[38px] px-5 inline-flex items-center rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-[13px] font-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated"
+                >
+                  {isId ? "Buat akun baru" : "Create account"}
+                </Link>
+              </>
+            )}
           </div>
-        </section>
-
-        {/* Live Relay Preview */}
-        <section
-          className="animate-fade-up bento-card glass-card-hover rounded-3xl border p-6 flex flex-col gap-5"
-          style={{ animationDelay: "90ms" }}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-light-border dark:border-dark-border">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[14px] font-semibold">
-                Team Orion — Final Project: Campus Library System
-              </span>
-              <span className="font-mono text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                IF2240 · Database Systems · {isId ? "Tenggat 20 Des 2026" : "Due 20 Dec 2026"}
-              </span>
-            </div>
-            <Link
-              href="/student/workspace"
-              onClick={() => switchUser("u-raka")}
-              className="text-[13px] font-medium text-baton-amber-light dark:text-baton-amber hover:underline"
-            >
-              {isId ? "Buka ruang kelompok →" : "Open workspace →"}
-            </Link>
-          </div>
-
-          <BatonChain subtasks={orionSubtasks} />
         </section>
 
         {/* 4-step How it works (G4) */}

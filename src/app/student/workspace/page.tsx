@@ -28,15 +28,21 @@ export default function GroupWorkspacePage() {
   } = useApp();
   const isId = state.lang === "ID";
 
-  const group = state.groups.find((g) => g.id === "g-orion") ?? state.groups[0];
-  const subtasks = state.subtasks.filter((s) => s.groupId === group.id);
-  const contribution = computeContribution(group, state.subtasks);
+  const group =
+    state.groups.find((g) => g.members.some((m) => m.id === currentUser.id)) ??
+    state.groups[0];
+  const subtasks = group ? state.subtasks.filter((s) => s.groupId === group.id) : [];
+  const contribution = group
+    ? computeContribution(group, state.subtasks)
+    : { members: [], hasAcceptedWork: false, progressPct: 0 };
   const myHeldSubtasks = subtasks.filter(
     (s) =>
       s.holderId === currentUser.id &&
       (s.status === "holding" || s.status === "returned")
   );
-  const groupActivities = state.activities.filter((a) => a.groupId === group.id);
+  const groupActivities = group
+    ? state.activities.filter((a) => a.groupId === group.id)
+    : [];
 
   const [tab, setTab] = useState<"baton" | "contribution" | "activity">("baton");
   const [selectedSubtaskId, setSelectedSubtaskId] = useState<string | null>(null);
@@ -58,11 +64,9 @@ export default function GroupWorkspacePage() {
   const [handoverError, setHandoverError] = useState("");
 
   // Report drawer (E1, B3)
-  const otherMembers = group.members.filter((m) => m.id !== currentUser.id);
+  const otherMembers = (group?.members ?? []).filter((m) => m.id !== currentUser.id);
   const [reportOpen, setReportOpen] = useState(false);
-  const [reportTarget, setReportTarget] = useState(
-    otherMembers.find((m) => m.id === "u-bima")?.name ?? otherMembers[0]?.name ?? ""
-  );
+  const [reportTarget, setReportTarget] = useState(otherMembers[0]?.name ?? "");
   const [reportChecks, setReportChecks] = useState<string[]>([]);
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
@@ -239,6 +243,23 @@ export default function GroupWorkspacePage() {
   const isLastSubtask =
     selectedSubtask &&
     selectedSubtask.order === subtasks[subtasks.length - 1]?.order;
+
+  if (!group) {
+    return (
+      <AppShell breadcrumb={isId ? "Ruang kelompok" : "Group workspace"}>
+        <div className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-3">
+          <h1 className="text-[18px] font-semibold">
+            {isId ? "Belum ada kelompok aktif" : "No active group yet"}
+          </h1>
+          <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+            {isId
+              ? "Gabung mata kuliah terlebih dahulu atau tunggu dosen memublikasikan tugas estafet."
+              : "Join a course first or wait for your lecturer to publish a relay assignment."}
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell breadcrumb={`${group.name} · ${group.courseCode}`}>

@@ -8,10 +8,10 @@ import { useApp } from "@/lib/store";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { state, switchUser, signInWithEmail } = useApp();
+  const { state, signInWithEmail } = useApp();
   const isId = state.lang === "ID";
-  const [email, setEmail] = useState("raka.pratama@telkomuniversity.ac.id");
-  const [password, setPassword] = useState("••••••••");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,8 +57,8 @@ export default function SignInPage() {
             </h1>
             <p className="text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isId
-                ? "Gunakan email kampus atau pilih akun demo di bawah."
-                : "Use your university email or pick a demo account below."}
+                ? "Masuk menggunakan email kampus dan kata sandi akun Anda."
+                : "Sign in with your university email and account password."}
             </p>
           </div>
 
@@ -117,53 +117,6 @@ export default function SignInPage() {
                 : "Sign in"}
             </button>
           </form>
-
-          <div className="pt-4 border-t border-light-border dark:border-dark-border flex flex-col gap-2">
-            <span className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isId ? "Masuk cepat (demo)" : "Quick demo sign-in"}
-            </span>
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  switchUser("u-raka");
-                  router.push("/student");
-                }}
-                className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
-              >
-                <span>Raka Pratama ({isId ? "Mahasiswa" : "Student"})</span>
-                <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  → /student
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  switchUser("u-nadia");
-                  router.push("/student/handovers");
-                }}
-                className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
-              >
-                <span>Nadia Putri ({isId ? "Mahasiswa" : "Student"})</span>
-                <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  → /student/handovers
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  switchUser("u-sari");
-                  router.push("/lecturer");
-                }}
-                className="h-8 px-3 rounded-lg border border-light-border dark:border-dark-border text-[12px] text-left hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated flex items-center justify-between"
-              >
-                <span>Dr. Sari Wulandari ({isId ? "Dosen" : "Lecturer"})</span>
-                <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  → /lecturer
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
 
         <p className="text-center text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">

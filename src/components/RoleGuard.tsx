@@ -13,13 +13,21 @@ export function RoleGuard({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { hydrated, currentUser, state, showToast, consumeSuppressGuardToast } = useApp();
+  const { hydrated, isAuthenticated, currentUser, state, showToast, consumeSuppressGuardToast } = useApp();
   const redirectedRef = useRef(false);
 
-  const mismatch = hydrated && currentUser.role !== allow;
+  const mismatch = hydrated && (!isAuthenticated || currentUser.role !== allow);
 
   useEffect(() => {
     if (!hydrated) return;
+    if (!isAuthenticated) {
+      if (!redirectedRef.current) {
+        redirectedRef.current = true;
+        consumeSuppressGuardToast();
+        router.replace("/auth/sign-in");
+      }
+      return;
+    }
     if (currentUser.role !== allow) {
       if (!redirectedRef.current) {
         redirectedRef.current = true;
@@ -39,7 +47,7 @@ export function RoleGuard({
     } else {
       redirectedRef.current = false;
     }
-  }, [hydrated, currentUser.role, allow, router, showToast, state.lang, consumeSuppressGuardToast]);
+  }, [hydrated, isAuthenticated, currentUser.role, allow, router, showToast, state.lang, consumeSuppressGuardToast]);
 
   // While reading localStorage or redirecting: render clean neutral skeleton, NEVER forbidden content
   if (!hydrated || mismatch) {

@@ -27,20 +27,24 @@ function LecturerGroupDetailContent() {
 
   const group =
     state.groups.find((g) => g.id === params?.id) ?? state.groups[0];
-  const groupSubtasks = state.subtasks.filter((s) => s.groupId === group.id);
-  const contribution = computeContribution(group, state.subtasks);
-  const groupActivities = state.activities.filter((a) => a.groupId === group.id);
-  const openReports = state.reports.filter(
-    (r) => r.groupId === group.id && r.status === "open"
-  );
+  const groupSubtasks = group ? state.subtasks.filter((s) => s.groupId === group.id) : [];
+  const contribution = group
+    ? computeContribution(group, state.subtasks)
+    : { members: [], hasAcceptedWork: false, progressPct: 0 };
+  const groupActivities = group
+    ? state.activities.filter((a) => a.groupId === group.id)
+    : [];
+  const openReports = group
+    ? state.reports.filter((r) => r.groupId === group.id && r.status === "open")
+    : [];
 
   const [actorFilter, setActorFilter] = useState<string>("all");
   const overdueSubtask = groupSubtasks.find((s) => s.status === "overdue");
-  const reassignCandidates = group.members.filter(
+  const reassignCandidates = (group?.members ?? []).filter(
     (m) => m.id !== overdueSubtask?.holderId
   );
   const [reassignTargetId, setReassignTargetId] = useState<string>(
-    reassignCandidates[0]?.id ?? group.members[0]?.id ?? "u-raka"
+    reassignCandidates[0]?.id ?? group?.members[0]?.id ?? ""
   );
   const [reassignDueIso, setReassignDueIso] = useState<string>("2026-12-08");
   const [reassignDueErr, setReassignDueErr] = useState<string>("");
@@ -50,6 +54,24 @@ function LecturerGroupDetailContent() {
     actorFilter === "all"
       ? groupActivities
       : groupActivities.filter((a) => a.actorName === actorFilter);
+
+  if (!group) {
+    return (
+      <AppShell breadcrumb={isId ? "Detail kelompok" : "Group detail"}>
+        <div className="bento-card rounded-3xl border p-10 text-center flex flex-col items-center gap-3">
+          <h1 className="text-[18px] font-semibold">
+            {isId ? "Belum ada kelompok" : "No groups yet"}
+          </h1>
+          <Link
+            href="/lecturer/assignments"
+            className="text-[13px] text-baton-amber-light dark:text-baton-amber hover:underline"
+          >
+            {isId ? "← Kembali ke Tugas" : "← Back to Assignments"}
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell breadcrumb={`${group.name} · ${group.courseCode}`}>

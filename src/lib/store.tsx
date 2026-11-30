@@ -20,8 +20,17 @@ import {
 
 const DEMO_STORAGE_KEY = "af:demo";
 const DEMO_VERSION_KEY = "af:demo:version";
-const DEMO_VERSION = "4";
+const DEMO_VERSION = "5";
 const PREFS_STORAGE_KEY = "af:prefs";
+
+const GUEST_USER: User = {
+  id: "",
+  name: "Guest",
+  initials: "GU",
+  email: "",
+  role: "student",
+  institution: "Telkom University Surabaya",
+};
 
 interface ToastMessage {
   id: string;
@@ -31,6 +40,7 @@ interface ToastMessage {
 interface AppContextValue {
   state: AppState;
   hydrated: boolean;
+  isAuthenticated: boolean;
   currentUser: User;
   dbStatus: "connecting" | "connected" | "local";
   toast: ToastMessage | null;
@@ -100,6 +110,7 @@ interface AppContextValue {
     password?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   deleteAccount: (userId: string) => Promise<boolean>;
+  signOut: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -311,8 +322,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 3200);
   };
 
-  const currentUser =
-    state.users.find((u) => u.id === state.currentUserId) ?? state.users[0];
+  const matchedUser = state.users.find((u) => u.id === state.currentUserId);
+  const isAuthenticated = Boolean(matchedUser);
+  const currentUser = matchedUser ?? GUEST_USER;
 
   const applyMinimalThemeFade = (nextTheme: ThemeMode) => {
     const root = document.documentElement;
@@ -1586,19 +1598,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteAccount: AppContextValue["deleteAccount"] = async (userId) => {
-    const protectedIds = new Set(["u-raka", "u-nadia", "u-bima", "u-laras", "u-sari"]);
-    if (protectedIds.has(userId)) {
-      showToast(
-        state.lang === "ID"
-          ? "Akun demo bawaan tidak dapat dihapus"
-          : "Core demo accounts cannot be deleted"
-      );
-      return false;
-    }
-
     const nextUsers = state.users.filter((u) => u.id !== userId);
     const nextCurrentId =
-      state.currentUserId === userId ? "u-raka" : state.currentUserId;
+      state.currentUserId === userId ? (nextUsers[0]?.id ?? "") : state.currentUserId;
     const nextState: AppState = {
       ...state,
       users: nextUsers,
@@ -1620,7 +1622,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
     showToast(state.lang === "ID" ? "Akun dihapus" : "Account deleted");
+    if (!nextCurrentId) {
+      router.replace("/auth/sign-in");
+    }
     return true;
+  };
+
+  const signOut = () => {
+    suppressGuardToastRef.current = true;
+    setState((prev) => ({ ...prev, currentUserId: "" }));
+    router.replace("/auth/sign-in");
+    showToast(state.lang === "ID" ? "Berhasil keluar" : "Signed out");
   };
 
   return (
@@ -1628,6 +1640,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         state,
         hydrated,
+        isAuthenticated,
         currentUser,
         dbStatus,
         toast,
@@ -1661,6 +1674,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         signInWithEmail,
         updateProfile,
         deleteAccount,
+        signOut,
       }}
     >
       {children}

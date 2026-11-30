@@ -20,7 +20,12 @@ export default function StudentDashboardPage() {
   const [joinError, setJoinError] = useState("");
   const isId = state.lang === "ID";
 
-  const orionSubtasks = state.subtasks.filter((s) => s.groupId === "g-orion");
+  const myGroup =
+    state.groups.find((g) => g.members.some((m) => m.id === currentUser.id)) ??
+    state.groups[0];
+  const orionSubtasks = myGroup
+    ? state.subtasks.filter((s) => s.groupId === myGroup.id)
+    : [];
   const myHeldSubtask = orionSubtasks.find((s) => {
     const eff = getEffectiveSubtaskStatus(s);
     return (
@@ -55,7 +60,7 @@ export default function StudentDashboardPage() {
 
   // C6: Student activity feed only shows events from their own group
   const myGroupActivities = state.activities.filter(
-    (a) => a.groupId === "g-orion" || a.type === "course"
+    (a) => (myGroup && a.groupId === myGroup.id) || a.type === "course"
   );
 
   useEffect(() => {
@@ -341,7 +346,7 @@ export default function StudentDashboardPage() {
                 </thead>
                 <tbody>
                   {state.groups
-                    .filter((g) => g.id === "g-orion")
+                    .filter((g) => myGroup && g.id === myGroup.id)
                     .map((g) => (
                       <tr
                         key={g.id}
