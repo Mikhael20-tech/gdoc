@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
+import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
 import { BatonChain } from "@/components/BatonChain";
 
 export default function LandingPage() {
@@ -22,10 +23,7 @@ export default function LandingPage() {
       {/* Top Bar */}
       <header className="sticky top-0 z-30 h-[52px] border-b glass px-3 sm:px-8 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
-            <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
-            <circle cx="12" cy="4" r="1.5" fill="currentColor" stroke="none" />
-          </svg>
+          <AcademiaFlowLogo className="w-5 h-5 shrink-0 text-[#081833] dark:text-white" />
           <span className="text-[14px] sm:text-[15px] font-semibold tracking-tight truncate">
             AcademiaFlow
           </span>

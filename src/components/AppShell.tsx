@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
 import { useApp } from "@/lib/store";
 import { localizeNotification, localizeRelativeTime } from "@/lib/utils";
 
@@ -260,10 +261,7 @@ export function AppShell({
             href="/"
             className="flex items-center gap-2 text-light-on-surface dark:text-dark-on-surface shrink-0 focus-visible:outline-none"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
-              <circle cx="12" cy="4" r="1.5" fill="currentColor" stroke="none" />
-            </svg>
+            <AcademiaFlowLogo className="w-5 h-5 shrink-0 text-[#081833] dark:text-white" />
             <span className="text-[15px] font-semibold tracking-tight">
               AcademiaFlow
             </span>

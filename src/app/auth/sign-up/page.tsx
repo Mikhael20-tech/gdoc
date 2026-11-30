@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AcademiaFlowLogo } from "@/components/AcademiaFlowLogo";
 import { useApp } from "@/lib/store";
 import { UserRole } from "@/lib/types";
 
@@ -62,10 +63,7 @@ export default function SignUpPage() {
       </div>
       <div className="animate-fade-up w-full max-w-[440px] flex flex-col gap-6">
         <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M3 11L11 3M5.5 3.5L12.5 10.5" strokeLinecap="round" />
-            <circle cx="12" cy="4" r="1.5" fill="currentColor" stroke="none" />
-          </svg>
+          <AcademiaFlowLogo className="w-5 h-5 shrink-0 text-[#081833] dark:text-white" />
           <span>AcademiaFlow</span>
         </Link>
 
